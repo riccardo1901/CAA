@@ -22,4 +22,20 @@ Elenco delle prove già pronte che aspettano un PC Windows. Si aggiorna a ogni b
 
 Nota per le prove di M8–M10 fatte dopo M11: i comandi sono cambiati di posto. «Testo di esempio» e «Informazioni» stanno nel menu **«Altro»**; «Contorna simbolo e parola» si chiama «Riquadro attorno a simbolo e parola» ed è nella scheda **Pagina**; le conferme sono finestre del programma con il verbo sul pulsante («Elimina», «Ritira»…) invece di «OK»; «Butta via» (correzioni) si chiama «Cancella senza inviare»; Pubblica, Elimina e Ritira dei documenti stanno nel menu **«⋯»** della riga.
 
+## Esiti del giro di prova (parti A e B, 29 novembre)
+
+| Blocco | Coperto dal giro | Esito | Resta da provare |
+| --- | --- | --- | --- |
+| M8c-1 politica Personalizzato | A5 | ok | prove 7 e 9 di `PROVE-M8c1.md` (la tabella non si riapre da sola; articolo nascosto in «Essenziale») |
+| M8c-2 unisci e dividi | A6 | ok | — |
+| M8c-3 simboli personali | A7 | ok; **difetto trovato e corretto** (simbolo fuori dalla card nelle parole corte) | rifare A7 con la build nuova |
+| M9a documenti | A1–A2, A8–A10 | ok | prove 13–14 di `PROVE-M9a.md` (barra «lessico nuovo») |
+| M9b-1 biblioteca | B1–B5 | ok | tempi con Drive in *streaming* (prova 12), copie in conflitto (13) |
+| M9b-2 Pubblica, Aggiorna, Ritira | B2 (solo Pubblica) | parziale | **parte C** (Aggiorna, originale aggiornato, Ritira, conflitto) |
+| M9c-1 memoria | A4 | ok | — |
+| M9c-2 simboli della scuola | B6, B8 | ok; **B8 migliorato** (chiede se ritirarlo dalla scuola) | **parte C** (prenderli da un altro computer, ritirare, omonimi) |
+| M9c-3 correzioni anonime | A11, B7 | ok | `caa-eval correzioni` (prova 10) |
+| M10 stampa e PDF | A12, A13 | ok | prove 13–14 di `PROVE-M10.md` (margini «Nessuno» e 5 mm) |
+| M11 interfaccia | A1, A14, A15 | ok; **trovato** clic che non toglie l'evidenziazione (corretto), F1 non provabile su Mac (aggiunto Ctrl+/) | la **prova con una collega nuova** (criterio di chiusura) |
+
 Per ogni blocco serve `caa-app.exe` della CI dell'ultimo commit (artifact `editor-caa-windows`) e il pacchetto dati `caa-dati-prova.zip` più recente.
