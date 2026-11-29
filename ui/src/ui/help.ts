@@ -28,7 +28,7 @@ const GRUPPI: Array<[string, Array<[string, string]>]> = [
     "Documento e stampa",
     [
       ["Ctrl+P", "Stampa (le impostazioni della pagina, poi Invio per stampare)"],
-      ["F1", "Queste scorciatoie"],
+      ["F1 o Ctrl+/", "Queste scorciatoie (Ctrl+/ se i tasti F fanno altro, come sul portatile)"],
       ["Tab o Maiusc+Tab", "Passa da un controllo all'altro"],
       ["← o →", "Passa da una scheda all'altra (pannello laterale, Documenti)"],
     ],
@@ -110,7 +110,10 @@ export function installaScorciatoie(): void {
   if (installato) return;
   installato = true;
   document.addEventListener("keydown", (e) => {
-    if (e.key === "F1" && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    // F1, oppure Ctrl+/ (anche Ctrl+Maiusc+7 sulla tastiera italiana): sui portatili e sui Mac i tasti F fanno altro.
+    const f1 = e.key === "F1" && !e.ctrlKey && !e.altKey && !e.metaKey;
+    const barra = e.key === "/" && (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (f1 || barra) {
       e.preventDefault();
       // Sopra un'altra finestra no: due finestre impilate confondono (e la seconda Esc andrebbe a quella sotto).
       if (finestraAperta()) return;

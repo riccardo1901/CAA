@@ -8,7 +8,7 @@ import { engineStats, onEngineUpdate, setEngine, setPolicy } from "./editor/engi
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { engineInfo, inTauri, tauriClient, type EngineClient, type EngineInfo, type LibStatus, type Policy } from "./engine/client";
-import { hooks } from "./editor/menuHooks";
+import { clearFocusWord, hooks } from "./editor/menuHooks";
 import { createDocsPanel } from "./docs/panel";
 import { firstRun } from "./docs/firstrun";
 import { createLexBar } from "./docs/lexbar";
@@ -242,6 +242,14 @@ export function startApp(mount: HTMLElement): void {
   applySize(size);
   // Nell'app vera niente prototipo: foglio vuoto, nessun simbolo finto e nessun pannello di prova, nemmeno per un istante
   // all'avvio. Il prototipo (forme colorate e pannello) resta solo nel browser, per le prove automatiche.
+  // Un clic nella parte vuota del foglio (fuori dal testo) toglie l'evidenziazione della parola nella barra.
+  wrap.addEventListener("mousedown", (e) => {
+    const t = e.target as HTMLElement | null;
+    if (e.button === 0 && t && !t.closest(".ProseMirror")) {
+      clearFocusWord(view);
+      view.focus();
+    }
+  });
   const real = inTauri();
   view = createEditor(sheet, real ? emptyDoc() : sampleDoc(1), real ? "off" : "A");
   layoutEl = layout;

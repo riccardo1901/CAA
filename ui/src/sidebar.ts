@@ -533,6 +533,11 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
   }
   unsubscribe = onEngineUpdate(refresh);
 
+  // Un clic altrove toglie l'evidenziazione: la barra torna ai suggerimenti (se nel frattempo non ne è arrivata un'altra).
+  hooks.focusCleared = () => {
+    if (target && !focusWordRange(view)) showEmpty();
+  };
+
   hooks.merge = () => {
     const message = mergeSelection(view);
     if (message) hooks.notice?.(message);

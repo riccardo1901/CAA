@@ -95,12 +95,29 @@ export function aggiornaMemoria(): void {
             pericolo: true,
           });
           if (!ok || !c.client.deleteCustom) return;
+          // Se l'hai condiviso con la scuola, la copia nel Drive resta lì: lo si dice e si chiede se ritirarla (giro di prova, B8).
+          const condiviso = await copiaCondivisa(c.client, s.uuid);
           c.client.deleteCustom(s.uuid).then(
-            () => {
+            async () => {
               // Le scelte «per sempre» che lo usavano sono state tolte: i paragrafi si rifanno.
               setEngine(c.view, c.client);
               c.simboliCambiati();
               aggiornaMemoria();
+              if (!condiviso || !c.client.shared) return;
+              const ritira = await conferma({
+                domanda: `Ritirare «${nome}» anche dalla scuola?`,
+                spiegazione: "Lo hai condiviso con le colleghe e nel Drive resta. Se lo ritiri esce dall'elenco della scuola (resta nella cartella «archivio»); chi l'ha già preso lo tiene.",
+                azione: "Ritira dalla scuola",
+                annulla: "Lascialo alla scuola",
+              });
+              if (!ritira) {
+                hooks.notice?.(`«${nome}» resta condiviso con la scuola: si ritira da «Simboli della scuola».`, "info");
+                return;
+              }
+              c.client.shared.retire(s.uuid).then(
+                () => hooks.notice?.(`«${nome}» ritirato dalla scuola.`, "ok"),
+                (e: unknown) => hooks.notice?.(`Non sono riuscito a ritirarlo dalla scuola: ${String(e)}`, "errore"),
+              );
             },
             (e: unknown) => hooks.notice?.(`Non sono riuscito a eliminarlo: ${String(e)}`, "errore"),
           );
@@ -113,6 +130,19 @@ export function aggiornaMemoria(): void {
     }
     if (fuocoDentro) p.focus();
   });
+}
+
+/** Il simbolo è nell'elenco della scuola e lo puoi ritirare tu (autore o amministratore)? Con il Drive spento o lento: no,
+ *  senza aspettare più di qualche secondo e senza errori. */
+async function copiaCondivisa(client: EngineClient, uuid: string): Promise<boolean> {
+  const shared = client.shared;
+  if (!shared) return false;
+  try {
+    const lista = await Promise.race([shared.list(), new Promise<null>((r) => setTimeout(() => r(null), 4000))]);
+    return !!lista && lista.reachable && lista.symbols.some((x) => x.uuid === uuid && x.can_retire);
+  } catch {
+    return false;
+  }
 }
 
 function cosaRicordo(c: Contesto, voci: MemoryEntry[]): HTMLElement {

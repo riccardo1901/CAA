@@ -301,3 +301,81 @@ test("K4: nella scheda Memoria le voci delle parole della politica hanno l'etich
   expect(conEtichetta).toEqual([["il", true], ["pane", false], ["che", true], ["nel", true], ["e", true], ["lo", true]]);
   await expect(righe.first().locator(".mem-chip")).toHaveText("mostra sempre il simbolo");
 });
+
+// Dal giro di prova (B8): eliminare dal computer un simbolo che hai condiviso con la scuola lo lasciava nel Drive, e
+// non lo diceva. Ora, se è tuo e condiviso, si chiede se ritirarlo anche dalla scuola.
+const sceltaConferma = (page: Page, risposte: boolean[]) =>
+  page.evaluate((r) => {
+    (window as any).__domande = [];
+    (window as any).__caaConferma = (c: { domanda: string; azione: string }) => {
+      (window as any).__domande.push(`${c.azione}: ${c.domanda}`);
+      return r.shift();
+    };
+  }, risposte);
+
+test("eliminare un simbolo condiviso da te: chiede se ritirarlo anche dalla scuola", async ({ page }) => {
+  await prepara(page, {
+    custom: [{ id: 2147483648, uuid: "u-mela", label: "mela" }],
+    shared: { symbols: [{ uuid: "u-mela", label: "mela", author: "Maria", can_retire: true }] },
+  });
+  await open(page, "Marco mangia pane");
+  await clicSimbolo(page, "pane");
+  await scheda(page, "Memoria").click();
+  await sceltaConferma(page, [true, true]); // elimina dal computer, ritira dalla scuola
+  await page.getByRole("region", { name: "I miei simboli" }).getByRole("button", { name: "Elimina il simbolo mela" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.shared.retires)).toEqual(["u-mela"]);
+  expect(await page.evaluate(() => (window as any).__mock.deletes)).toEqual(["u-mela"]);
+  const domande = await page.evaluate(() => (window as any).__domande as string[]);
+  expect(domande).toHaveLength(2);
+  expect(domande[1]).toContain("Ritira dalla scuola");
+  expect(domande[1]).toContain("mela");
+});
+
+test("eliminare un simbolo condiviso: si può lasciarlo alla scuola; uno non condiviso o di un altro non chiede niente", async ({ page }) => {
+  await prepara(page, {
+    custom: [
+      { id: 2147483648, uuid: "u-mela", label: "mela" },
+      { id: 2147483649, uuid: "u-pane", label: "pane" },
+      { id: 2147483650, uuid: "u-casa", label: "casa" },
+    ],
+    shared: {
+      symbols: [
+        { uuid: "u-mela", label: "mela", author: "Maria", can_retire: true },
+        { uuid: "u-casa", label: "casa", author: "Luca", can_retire: false },
+      ],
+    },
+  });
+  await open(page, "Marco mangia pane");
+  await clicSimbolo(page, "pane");
+  await scheda(page, "Memoria").click();
+  const miei = page.getByRole("region", { name: "I miei simboli" });
+  // «mela»: elimina dal computer ma lascia alla scuola (secondo «no»).
+  await sceltaConferma(page, [true, false]);
+  await miei.getByRole("button", { name: "Elimina il simbolo mela" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.deletes)).toEqual(["u-mela"]);
+  expect(await page.evaluate(() => (window as any).__mock.shared.retires)).toEqual([]);
+  // «pane» (mai condiviso) e «casa» (condiviso da un'altra persona: non si può ritirare): una sola domanda ciascuno.
+  await sceltaConferma(page, [true]);
+  await miei.getByRole("button", { name: "Elimina il simbolo pane" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.deletes)).toEqual(["u-mela", "u-pane"]);
+  expect(await page.evaluate(() => (window as any).__domande as string[])).toHaveLength(1);
+  await sceltaConferma(page, [true]);
+  await miei.getByRole("button", { name: "Elimina il simbolo casa" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.deletes)).toEqual(["u-mela", "u-pane", "u-casa"]);
+  expect(await page.evaluate(() => (window as any).__domande as string[])).toHaveLength(1);
+  expect(await page.evaluate(() => (window as any).__mock.shared.retires)).toEqual([]);
+});
+
+test("eliminare un simbolo con il Drive spento: si elimina dal computer e basta, senza errori", async ({ page }) => {
+  await prepara(page, {
+    custom: [{ id: 2147483648, uuid: "u-mela", label: "mela" }],
+    shared: { reachable: false, symbols: [] },
+  });
+  await open(page, "Marco mangia pane");
+  await clicSimbolo(page, "pane");
+  await scheda(page, "Memoria").click();
+  await sceltaConferma(page, [true]);
+  await page.getByRole("region", { name: "I miei simboli" }).getByRole("button", { name: "Elimina il simbolo mela" }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__mock.deletes)).toEqual(["u-mela"]);
+  expect(await page.evaluate(() => (window as any).__domande as string[])).toHaveLength(1);
+});

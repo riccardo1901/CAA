@@ -24,7 +24,9 @@ export const hooks: {
   lasciaBarra: (() => void) | null;
   /** Apre la scheda «Memoria» del pannello laterale, con il fuoco sulla linguetta (M11-7). */
   apriMemoria: (() => void) | null;
-} = { openAtCursor: null, next: null, openAt: null, merge: null, split: null, notice: null, apriBarra: null, lasciaBarra: null, apriMemoria: null };
+  /** L'evidenziazione della parola è stata tolta (clic altrove): la barra torna ai suggerimenti. */
+  focusCleared: (() => void) | null;
+} = { openAtCursor: null, next: null, openAt: null, merge: null, split: null, notice: null, apriBarra: null, lasciaBarra: null, apriMemoria: null, focusCleared: null };
 
 /** Altezza (px) della zona del simbolo in una parola: il clic lì mostra le alternative, sul testo sposta il cursore. */
 function symbolHeight(view: EditorView): number {
@@ -70,8 +72,24 @@ export function focusWordPlugin(): Plugin<DecorationSet> {
         return tr.docChanged ? set.map(tr.mapping, tr.doc) : set;
       },
     },
-    props: { decorations: (state) => curKey.getState(state) },
+    props: {
+      decorations: (state) => curKey.getState(state),
+      // Un clic nel testo fuori dalla parola evidenziata la toglie (il simbolo si sceglie col clic sul simbolo, che qui non
+      // arriva: lo gestisce il plugin del clic sul simbolo).
+      handleClick(view, pos) {
+        const r = focusWordRange(view);
+        if (r && (pos < r.from || pos > r.to)) clearFocusWord(view);
+        return false;
+      },
+    },
   });
+}
+
+/** Toglie l'evidenziazione della parola (se c'è) e avvisa la barra laterale. */
+export function clearFocusWord(view: EditorView): void {
+  if (!focusWordRange(view)) return;
+  setFocusWord(view, null);
+  hooks.focusCleared?.();
 }
 
 export function setFocusWord(view: EditorView, range: [number, number] | null): void {

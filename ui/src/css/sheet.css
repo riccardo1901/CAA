@@ -175,6 +175,14 @@
   padding-bottom: 2px;
 }
 .cards .w.hid:not(.wc) { border-color: #c4c9d4; }
+/* Dimensione standard delle card: dentro il bordo e il margine interno c'è sempre tutto il simbolo (anche nelle parole
+   corte e per i simboli che riempiono l'intero quadrato, come quelli personali), con 3 px d'aria sopra. */
+.cards .w:not(.wc):not(.txt) {
+  min-width: calc(var(--sym) + 12px);
+  padding-top: calc(var(--sym) + 7px);
+}
+.cards .w:not(.wc):not(.txt):not(.red)::before { top: 3px; }
+.cards .w.red:not(.wc):not(.txt)::before { top: calc(var(--sym) * 0.4 + 3px); }
 
 /* ---- Stampa (M10) ---- */
 .pf-atkinson .ProseMirror { font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif; }
