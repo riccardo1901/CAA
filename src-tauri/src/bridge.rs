@@ -135,6 +135,8 @@ pub fn data_candidates(
     }
     if let Some(d) = exe_dir {
         v.push(d.join("dati"));
+        // L'installer mette i dati in `dati` accanto al programma; `resources\dati` è un ripiego per un'altra disposizione.
+        v.push(d.join("resources/dati"));
         v.push(d.join("data/build"));
     }
     if let Some(c) = cwd {
@@ -436,6 +438,7 @@ mod tests {
             vec![
                 PathBuf::from("/dati"),
                 "/app/dati".into(),
+                "/app/resources/dati".into(),
                 "/app/data/build".into(),
                 "/lavoro/data/build".into()
             ]

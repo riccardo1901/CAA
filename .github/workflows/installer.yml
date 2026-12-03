@@ -1,0 +1,115 @@
+name: Installer completo
+
+# L'installer con tutti i pittogrammi e il lessico (circa 250 MB). Non gira a ogni modifica: si lancia a mano
+# («Run workflow» nella pagina Actions, dal ramo principale) oppure parte quando si cambia questo file o la
+# configurazione dell'installer. I dati non stanno in git: si scaricano con gli script di scripts/ e si costruiscono qui.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versione_dati:
+        description: "Cambia questo numero per riscaricare i dati da ARASAAC, Morph-it! e UD invece di usare la copia in cache"
+        default: "1"
+  push:
+    paths:
+      - ".github/workflows/installer.yml"
+      - "src-tauri/tauri.installer.conf.json"
+      - "docs/LICENZE-TERZE-PARTI.txt"
+
+concurrency:
+  group: installer
+  cancel-in-progress: false
+
+jobs:
+  dati:
+    name: Dati — scarica e costruisci il lessico
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      # I dati grezzi (ARASAAC, Morph-it!, treebank) stanno solo qui, mai in git. La cache evita di riscaricare i
+      # 14.000 pittogrammi (circa 20 minuti) a ogni installer.
+      - name: Cache dei dati grezzi
+        id: cache-raw
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
+      - name: Scarica le parole chiave ARASAAC
+        run: node scripts/fetch-arasaac-keywords.mjs
+      - name: Scarica i pittogrammi ARASAAC (riprende da dove era)
+        run: node scripts/fetch-arasaac-images.mjs
+      - name: Scarica Morph-it!
+        run: node scripts/fetch-morphit.mjs
+      - name: Scarica il treebank ISDT
+        run: node scripts/fetch-treebank.mjs
+      # Si salva subito, prima del resto: se un passo dopo fallisce, il lavoro lungo dei pittogrammi non va perso.
+      - name: Salva la cache dei dati grezzi
+        if: steps.cache-raw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw
+          key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Costruisci il lessico (data/raw + lexicon/overrides -> data/build)
+        run: cargo run --release -p caa-lexicon-build
+      - name: Controlla il pacchetto dati
+        run: |
+          test -f data/build/manifest.json
+          n=$(ls data/build/arasaac/images | wc -l)
+          echo "Pittogrammi nel pacchetto: $n"
+          test "$n" -ge 13000
+          du -sh data/build
+      - name: Pubblica il pacchetto dati
+        uses: actions/upload-artifact@v5
+        with:
+          name: dati-caa
+          path: data/build
+          retention-days: 30
+          compression-level: 1
+          if-no-files-found: error
+
+  installer:
+    name: Installer — Windows (NSIS, solo per l'utente)
+    needs: dati
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Scarica il pacchetto dati
+        uses: actions/download-artifact@v5
+        with:
+          name: dati-caa
+          path: data/build
+      - name: Compila l'app e prepara l'installer
+        run: npx tauri build --config src-tauri/tauri.installer.conf.json
+      - name: Controlla l'installer
+        shell: pwsh
+        run: |
+          $f = Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1
+          if (-not $f) { throw "installer non trovato" }
+          $mb = [math]::Round($f.Length / 1MB)
+          Write-Host "Installer: $($f.Name), $mb MB"
+          if ($mb -lt 150) { throw "installer troppo piccolo ($mb MB): i pittogrammi non ci sono?" }
+          Get-FileHash $f.FullName -Algorithm SHA256 | Format-List
+      - name: Pubblica l'installer
+        uses: actions/upload-artifact@v5
+        with:
+          name: editor-caa-installer
+          path: target/release/bundle/nsis/*.exe
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

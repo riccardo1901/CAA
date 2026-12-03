@@ -1,0 +1,41 @@
+EDITOR CAA IN SIMBOLI: CREDITI E LICENZE
+=========================================
+
+Il programma è gratuito e non commerciale. Contiene dati e caratteri di terzi, ciascuno con la sua licenza.
+Le licenze restano separate per file: non vanno fuse. Queste attribuzioni sono anche nella schermata
+«Informazioni» del programma e, per ARASAAC, nel piè di pagina di ogni stampa e PDF.
+
+PITTOGRAMMI (cartella dati\arasaac)
+-----------------------------------
+Pittogrammi: Sergio Palao per ARASAAC (https://arasaac.org), proprietà del Governo d'Aragona.
+Licenza: Creative Commons BY-NC-SA 4.0 (attribuzione, solo uso non commerciale, condividi allo stesso modo).
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it
+I pittogrammi non si possono usare a scopo commerciale.
+
+LESSICO DELLE FORME (cartella dati\morphit)
+-------------------------------------------
+Morph-it!, di Marco Baroni e Eros Zanchetta, Università di Bologna.
+Licenza: Creative Commons BY-SA 2.0 e LGPL (testo della LGPL nel file lgpl.txt del pacchetto dati, se presente).
+https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it
+
+DISAMBIGUAZIONE (cartella dati\treebank)
+----------------------------------------
+Statistiche ricavate dall'Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies, versione r2.17.
+Licenza: Creative Commons BY-NC-SA 3.0.
+https://universaldependencies.org/treebanks/it_isdt/
+
+CARATTERI
+---------
+Atkinson Hyperlegible (Braille Institute) e Lexend (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco,
+Hector Gomez, Superunion): SIL Open Font License 1.1 (https://openfontlicense.org).
+
+PROGRAMMA
+---------
+Il codice di Editor CAA è dichiarato MIT OR Apache-2.0. Il programma usa librerie libere (Tauri, ProseMirror,
+Rust e relative dipendenze) con le loro licenze.
+
+PRIVACY
+-------
+Il programma non si collega a Internet. I documenti restano sul computer; la biblioteca usa la cartella di
+Google Drive per computer (la sincronizza Google, non il programma). Le correzioni anonime partono solo se
+l'utente preme «Invia». Non usare foto di alunni come simboli senza l'autorizzazione della scuola.
