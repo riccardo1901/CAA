@@ -17,6 +17,7 @@ caa-doc = { path = "../crates/caa-doc" }
 caa-lib = { path = "../crates/caa-lib" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+dirs = "6"
 
 
 [dev-dependencies]

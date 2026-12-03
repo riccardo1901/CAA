@@ -13,6 +13,7 @@ use crate::custom::CustomStore;
 /// `~/Documents/CAA`; come ultima possibilità accanto al programma.
 pub fn docs_dir(
     env: Option<&str>,
+    known_documents: Option<&Path>,
     userprofile: Option<&str>,
     home: Option<&str>,
     exe_dir: Option<&Path>,
@@ -20,12 +21,37 @@ pub fn docs_dir(
     if let Some(e) = env.filter(|e| !e.is_empty()) {
         return PathBuf::from(e);
     }
-    for base in [userprofile, home] {
-        if let Some(b) = base.filter(|b| !b.is_empty()) {
-            return Path::new(b).join("Documents").join("CAA");
+    // La vecchia posizione, `<profilo>\Documents\CAA`: quella usata finché non si leggeva la cartella vera.
+    let legacy = [userprofile, home]
+        .into_iter()
+        .flatten()
+        .find(|b| !b.is_empty())
+        .map(|b| Path::new(b).join("Documents").join("CAA"));
+    // La cartella «Documenti» di Windows, che può essere spostata (OneDrive): lì l'utente guarda in Esplora file.
+    let modern = known_documents
+        .filter(|k| !k.as_os_str().is_empty())
+        .map(|k| k.join("CAA"));
+    match (modern, legacy) {
+        (Some(m), Some(l)) if m != l => {
+            // Chi aveva già i documenti nella vecchia posizione non li perde.
+            if !m.exists() && has_documents(&l) {
+                l
+            } else {
+                m
+            }
         }
+        (Some(m), _) => m,
+        (None, Some(l)) => l,
+        (None, None) => exe_dir.unwrap_or_else(|| Path::new(".")).join("documenti"),
     }
-    exe_dir.unwrap_or_else(|| Path::new(".")).join("documenti")
+}
+
+/// La cartella contiene almeno un documento `.caa`.
+fn has_documents(dir: &Path) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|rd| {
+        rd.flatten()
+            .any(|e| e.path().extension().is_some_and(|x| x == "caa"))
+    })
 }
 
 /// Un nome di file semplice: niente cartelle né `..`, estensione `.caa`.
@@ -462,21 +488,55 @@ mod tests {
     fn dove_stanno_i_documenti() {
         let exe = Path::new("/app");
         assert_eq!(
-            docs_dir(Some("/x"), Some("/u"), Some("/h"), Some(exe)),
+            docs_dir(Some("/x"), None, Some("/u"), Some("/h"), Some(exe)),
             PathBuf::from("/x")
         );
         assert_eq!(
-            docs_dir(None, Some("/u"), Some("/h"), Some(exe)),
+            docs_dir(None, None, Some("/u"), Some("/h"), Some(exe)),
             Path::new("/u").join("Documents").join("CAA")
         );
         assert_eq!(
-            docs_dir(Some(""), None, Some("/h"), Some(exe)),
+            docs_dir(Some(""), None, None, Some("/h"), Some(exe)),
             Path::new("/h").join("Documents").join("CAA")
         );
         assert_eq!(
-            docs_dir(None, None, None, Some(exe)),
+            docs_dir(None, None, None, None, Some(exe)),
             PathBuf::from("/app/documenti")
         );
+    }
+
+    #[test]
+    fn la_cartella_documenti_segue_quella_di_windows_anche_spostata_in_onedrive() {
+        let t = std::env::temp_dir().join(format!("caa-docsdir-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let profilo = t.join("utente");
+        let onedrive = t.join("utente/OneDrive/Documenti");
+        std::fs::create_dir_all(&onedrive).unwrap();
+        let exe = Path::new("/app");
+        let (p, k) = (profilo.to_str().unwrap(), onedrive.as_path());
+        // «Documenti» spostata in OneDrive: i documenti vanno lì (dove li vede l'utente in Esplora file).
+        assert_eq!(
+            docs_dir(None, Some(k), Some(p), None, Some(exe)),
+            onedrive.join("CAA")
+        );
+        // Chi usava già la vecchia cartella (profilo\Documents\CAA, con documenti dentro) non li perde.
+        let vecchia = profilo.join("Documents/CAA");
+        std::fs::create_dir_all(&vecchia).unwrap();
+        std::fs::write(vecchia.join("Storia.caa"), b"x").unwrap();
+        assert_eq!(docs_dir(None, Some(k), Some(p), None, Some(exe)), vecchia);
+        // Se la nuova esiste già, vale la nuova.
+        std::fs::create_dir_all(onedrive.join("CAA")).unwrap();
+        assert_eq!(
+            docs_dir(None, Some(k), Some(p), None, Some(exe)),
+            onedrive.join("CAA")
+        );
+        // La variabile CAA_DOCS vince su tutto; senza cartella di Windows vale il profilo.
+        assert_eq!(
+            docs_dir(Some("/x"), Some(k), Some(p), None, Some(exe)),
+            PathBuf::from("/x")
+        );
+        assert_eq!(docs_dir(None, None, Some(p), None, Some(exe)), vecchia);
+        std::fs::remove_dir_all(&t).unwrap();
     }
 
     #[test]

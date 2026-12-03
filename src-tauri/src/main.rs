@@ -70,6 +70,7 @@ fn load_backend() -> Backend {
     ));
     let docs = DocStore::new(docs_dir(
         std::env::var("CAA_DOCS").ok().as_deref(),
+        dirs::document_dir().as_deref(),
         std::env::var("USERPROFILE").ok().as_deref(),
         std::env::var("HOME").ok().as_deref(),
         exe_dir.as_deref(),

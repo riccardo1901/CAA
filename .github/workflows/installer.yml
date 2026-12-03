@@ -14,6 +14,7 @@ on:
     paths:
       - ".github/workflows/installer.yml"
       - "src-tauri/tauri.installer.conf.json"
+      - "src-tauri/windows/**"
       - "docs/LICENZE-TERZE-PARTI.txt"
 
 concurrency:
