@@ -19,6 +19,11 @@ L'installer lo costruisce la CI, non il tuo computer: azione **«Installer compl
 - Alla fine nella pagina della corsa, in fondo, ci sono due file: **`editor-caa-installer`** (lo zip con l'installer: è quello da distribuire) e **`dati-caa`** (solo i dati, per le prove).
 - Il numero di versione sta in `src-tauri/tauri.conf.json` (e in `package.json`).
 
+## Decisioni (3 dicembre 2026)
+- **Un solo installer**, con i dati dentro. Programma e dati divisi in due installer (programma da 10 MB, dati da 240 MB che si rifanno di rado) sarebbero più comodi per gli aggiornamenti, ma per le colleghe meno pratiche un solo file è più semplice e sicuro.
+- **Immagini com'erano**: WebP a 500 px, qualità 80 (circa 17 KB l'una). L'installer pesa circa 226 MB: sono già compresse, non si può ridurre molto senza peggiorare la stampa.
+- Ogni aggiornamento, per ora, è l'installer completo. Se un giorno faremo gli aggiornamenti dal programma, la divisione si potrà nascondere (il programma scarica solo la parte cambiata) senza far scegliere nulla all'utente.
+
 ## Cose da sapere
 - **Licenze.** I pittogrammi sono CC BY-NC-SA (uso non commerciale, con attribuzione): l'installer li contiene con `LICENZE.txt` (anche nella schermata Informazioni e nel piè di pagina di ogni stampa). Il repository è pubblico e gli artifact della CI di un repository pubblico sono scaricabili da chi ha un account GitHub: l'installer completo è quindi di fatto scaricabile pubblicamente. È consentito dalla licenza (non commerciale, con attribuzione), ma se non vuoi che sia pubblico distribuiscilo dal Drive e cancella gli artifact dalla pagina della corsa.
 - **Non firmato.** Vedi `docs/GIRO-DI-PROVA.md` («Per il pilota»): finché non c'è una firma di Windows può comparire l'avviso SmartScreen.
