@@ -37,7 +37,7 @@ jobs:
       # 14.000 pittogrammi (circa 20 minuti) a ogni installer.
       - name: Cache dei dati grezzi
         id: cache-raw
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: data/raw
           key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
@@ -52,7 +52,7 @@ jobs:
       # Si salva subito, prima del resto: se un passo dopo fallisce, il lavoro lungo dei pittogrammi non va perso.
       - name: Salva la cache dei dati grezzi
         if: steps.cache-raw.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: data/raw
           key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
@@ -68,7 +68,7 @@ jobs:
           test "$n" -ge 13000
           du -sh data/build
       - name: Pubblica il pacchetto dati
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: dati-caa
           path: data/build
@@ -91,7 +91,7 @@ jobs:
           cache: npm
       - run: npm install
       - name: Scarica il pacchetto dati
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v7
         with:
           name: dati-caa
           path: data/build
@@ -107,7 +107,7 @@ jobs:
           if ($mb -lt 150) { throw "installer troppo piccolo ($mb MB): i pittogrammi non ci sono?" }
           Get-FileHash $f.FullName -Algorithm SHA256 | Format-List
       - name: Pubblica l'installer
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: editor-caa-installer
           path: target/release/bundle/nsis/*.exe

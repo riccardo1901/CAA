@@ -66,7 +66,7 @@ jobs:
       - name: Compila l'app (senza installer)
         run: npx tauri build --no-bundle
       - name: Pubblica l'app per la prova manuale
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: editor-caa-windows
           path: target/release/caa-app.exe
