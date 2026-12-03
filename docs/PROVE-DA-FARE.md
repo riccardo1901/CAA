@@ -1,5 +1,7 @@
 # Prove a mano da fare su Windows
 
+**Aggiornamento del 3 dicembre 2026**: chiuse M8c, M9a, M9b-1, M9c-1, M9c-3 e M10 (prove fatte). **Restano aperte, da fare nel pilota (M12) con più computer**: la parte C del giro di prova (M9b-2 e M9c-2) e la prova con una collega nuova (M11). La tabella qui sotto è la storia dei blocchi: lo stato vero è questo paragrafo e il quadro «Esiti del giro di prova».
+
 **Usa `docs/GIRO-DI-PROVA.md`**: tutte le prove in un solo percorso (circa 45 controlli in tre parti), in ordine di rischio e con i nomi dell'interfaccia di M11. I file `PROVE-*.md` restano per i dettagli.
 
 Elenco delle prove già pronte che aspettano un PC Windows. Si aggiorna a ogni blocco; quando una prova è fatta, si segna qui con l'esito.

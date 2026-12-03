@@ -1,6 +1,6 @@
 # Rapporto M10: stampa ed esportazione
 
-**Stato**: codice e prove automatiche fatti; prove a mano su Windows con stampante vera da fare (`docs/PROVE-M10.md`). Una revisione indipendente è prevista prima della chiusura.
+**Stato**: codice e prove automatiche fatti; **chiusa il 3 dicembre 2026**: prove a mano su Windows con stampante vera fatte (`docs/PROVE-M10.md`) e revisione indipendente fatta e corretta (vedi sotto).
 
 ## Cosa c'è
 - **Finestra «Stampa…»** (pulsante e Ctrl+P): A4 verticale/orizzontale, margini (5–40 mm, 15 di partenza), testo sopra o sotto il simbolo, carattere (normale, Atkinson Hyperlegible, Lexend: SIL OFL, incorporati dal pacchetto npm `@fontsource`), bordo, una frase per riga, tutto maiuscolo, piè di pagina facoltativo (titolo, autore, numero di pagina). Le scelte stanno nel documento (`prefs.print`, ripulite alla lettura: valori strani tornano a quelli di partenza), quindi chiunque lo apre lo stampa uguale.

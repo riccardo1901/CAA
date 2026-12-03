@@ -1,6 +1,6 @@
 # Rapporto M9 — Archivio e biblioteca
 
-**Stato**: M9a scritto e provato con prove automatiche; **le prove a mano su Windows sono ancora da fare** (`docs/PROVE-M9a.md`, elenco in `docs/PROVE-DA-FARE.md`). M9b (biblioteca nel Drive condiviso) e M9c (memoria delle correzioni, raccolta condivisa dei simboli) devono ancora partire.
+**Stato**: M9a scritto e provato con prove automatiche; **M9a chiusa il 3 dicembre 2026** (prove a mano su Windows fatte). M9b (biblioteca nel Drive condiviso) e M9c (memoria delle correzioni, raccolta condivisa dei simboli) devono ancora partire.
 
 ## Decisione di progetto: la biblioteca è un Drive condiviso Google
 La scuola usa un Drive condiviso di Google Workspace, non un server. La specifica è stata cambiata di conseguenza (`SPEC.md`, «Biblioteca, copie personali, sincronizzazione»): ogni PC ha Google Drive per computer, che mostra il Drive come una normale cartella; il programma non parla mai con Google e resta senza rete. Conseguenze: il salvataggio automatico scrive solo in `Documenti\CAA`, il Drive si scrive solo con Pubblica e Aggiorna; i file arrivano con ritardo e possono arrivare incompleti (si leggono solo `.caa` completi e validi); il blocco di aggiornamento è indicativo; nessuna coda offline. Punto aperto per il tecnico: installare Google Drive per computer sui PC e sui portatili (consigliata la modalità «mirror» per la cartella `CAA`).
@@ -31,7 +31,7 @@ Limiti noti (accettati):
 
 # M9b-1 — La biblioteca nel Drive condiviso: trovarla, vederla, adattarla
 
-**Stato**: scritto e provato con prove automatiche; prove a mano su Windows da fare (`docs/PROVE-M9b1.md`). M9b-2 (Pubblica, Aggiorna, Ritira, blocco, «Originale aggiornato», `version.json`) deve ancora partire.
+**Stato**: scritto e provato con prove automatiche; **chiusa il 3 dicembre 2026**: prove a mano su Windows fatte (`docs/PROVE-M9b1.md`, giro di prova parte B). M9b-2 (Pubblica, Aggiorna, Ritira, blocco, «Originale aggiornato», `version.json`) deve ancora partire.
 
 ## Cosa c'è
 - **`caa-lib`**: libreria senza interfaccia. `config.json` del tecnico (`ProgramData\CAA\config.json`: nome del Drive, cartella, amministratori; tutto facoltativo) e impostazioni dell'utente (`%APPDATA%\Editor CAA\settings.json`: nome da mostrare, cartella scelta, scritto in modo atomico). Ricerca della cartella nei Drive condivisi di ogni unità (`Drive condivisi` o `Shared drives`, cartella `CAA` con dentro `biblioteca`). Controllo di raggiungibilità con tempo massimo (un Drive che si blocca non blocca il programma). Indice dei manifest che rilegge solo i file cambiati; file ancora in sincronizzazione o rovinati saltati e ritrovati alla scansione dopo; copie in conflitto riconosciute dal doppio identificativo; cache dell'ultimo elenco e dei documenti, per consultare e adattare senza il Drive; copia da adattare (id nuovo, revisione 1, ricorda id e revisione dell'originale).
@@ -42,7 +42,7 @@ Limiti noti (accettati):
 
 # M9b-2 — Pubblica, Aggiorna, Ritira, avvisi
 
-**Stato**: scritto e provato con prove automatiche; prove a mano su Windows da fare (`docs/PROVE-M9b2.md`, la più importante per il Drive). M9c deve ancora partire.
+**Stato**: scritto e provato con prove automatiche; **aperta**: Pubblica provata il 3 dicembre 2026; Aggiorna, Ritira, «originale aggiornato» e conflitto con due computer (giro di prova, parte C) si provano nel pilota (`docs/PROVE-M9b2.md`). M9c deve ancora partire.
 
 ## Cosa c'è
 - **`caa-lib::publish`** (senza interfaccia):
@@ -75,7 +75,7 @@ Ogni difetto confermato ha la prova scritta prima (sul codice vecchio falliva).
 
 # M9c-1 — memoria del docente
 
-**Stato**: codice e prove automatiche fatti; prova a mano su Windows da fare (`docs/PROVE-M9c1.md`).
+**Stato**: codice e prove automatiche fatti; **chiusa il 3 dicembre 2026**: prova a mano fatta (`docs/PROVE-M9c1.md`).
 
 - **Motore**: `UserMemory`, livello 3 della scelta (`PictoReason::Memory`). Per lemma e categoria; per forma esatta solo le parole senza lemma. Cede alla scelta esplicita e al blocco di senso del documento; vince su curati e indice. Valori speciali (0, unisci, dividi) mai ricordati. Resta senza accesso al disco.
 - **App**: `memoria.json` in `%APPDATA%\Editor CAA` (scrittura atomica, tetto 5.000 voci e 4 MB, voci non valide scartate, file rovinato messo da parte, un salvataggio che fallisce non cambia la memoria). Comandi `memory_list/add/forget/clear`; `symbolize` e `alternatives` la usano.
@@ -84,7 +84,7 @@ Ogni difetto confermato ha la prova scritta prima (sul codice vecchio falliva).
 
 # M9c-2 — simboli della scuola e identità dell'autore
 
-**Stato**: codice e prove automatiche fatti; prova a mano su Windows da fare (`docs/PROVE-M9c2.md`).
+**Stato**: codice e prove automatiche fatti; **aperta**: condividere ed eliminare un simbolo provati il 3 dicembre 2026 (con un miglioramento dopo la prova: eliminare un simbolo condiviso chiede se ritirarlo dalla scuola); prenderlo da un altro computer, ritirarlo e gli omonimi si provano nel pilota (`docs/PROVE-M9c2.md`).
 
 - **`caa-lib::shared`**: `simboli\<uuid>.webp` + `.json` (etichetta, autore, nome utente di Windows, data). Il `.json` si scrive per ultimo (senza, il simbolo è «in sincronizzazione» e non si mostra); mai sopra un file esistente; stesso uuid due volte = resta il primo; rovinati, incompleti, troppo grandi, non-WebP e uuid strani scartati. Ritira in `archivio\` (due file, nome mai sovrascritto): autore (nome utente) o amministratore.
 - **Identità dell'autore** (decisione 4 del piano): il manifest ricorda `author_user` (nome utente di Windows, campo facoltativo: schema invariato). Pubblica lo scrive; Aggiorna e Ritira confrontano quello, per i file vecchi il nome da mostrare. Chiude il difetto degli omonimi segnalato dalla revisione di M9b (prova con due «Maria Rossi»).
@@ -104,7 +104,7 @@ Ogni difetto confermato ha la prova scritta prima.
 
 # M9c-3 — correzioni anonime
 
-**Stato**: codice e prove automatiche fatti; prova a mano su Windows da fare (`docs/PROVE-M9c3.md`).
+**Stato**: codice e prove automatiche fatti; **chiusa il 3 dicembre 2026**: prova a mano fatta (`docs/PROVE-M9c3.md`).
 
 - **`caa-lib::corrections`**: una riga per scelta = forma, una parola di contesto per lato, lemma, categoria, pittogramma scelto (0 = nessun simbolo), pittogramma proposto. Mai il testo intero né il nome di chi scrive. Non si registrano: parole senza lemma (sconosciute, forse nomi), maiuscola in mezzo alla frase (nomi propri), cifre, parole troppo lunghe, simboli personali. Nei contesti nomi, numeri e parole lunghe diventano `_`. Offset in UTF-16 (prova con accentate ed emoji).
 - **Invio**: `correzioni\<id casuale>-<data>-<ora>.tsv`, mai sopra un file esistente; l'id è un numero casuale in `anon-id`, non il nome utente. Se riesce si tolgono dal registro locale solo le righe inviate (quelle arrivate nel frattempo restano). Senza Drive non si invia.

@@ -71,7 +71,7 @@ Rimandati o accettati:
 
 # Rapporto M8c — Politica personalizzata, unisci e dividi, simboli personali
 
-**Stato**: scritto e provato con prove automatiche; **le prove a mano su Windows sono ancora da fare** (elenco in `docs/PROVE-DA-FARE.md`). Il rapporto si completa con l'esito delle prove e con la revisione indipendente.
+**Stato**: scritto e provato con prove automatiche; **M8a, M8b e M8c sono chiusi il 3 dicembre 2026**: prove a mano su Windows fatte (M8c-1, -2, -3 con il giro di prova, parte A; la prima prova dei simboli personali ha trovato un difetto, già corretto). Il rapporto si completa con l'esito delle prove e con la revisione indipendente.
 
 ## M8c-1 — Politica «Personalizzato»
 - Motore: `FunctionRule` (simbolo, ridotto, solo testo, nascosto) e `PolicyTable` per cinque categorie (articoli, clitici non riflessivi, «che», preposizioni, congiunzioni); «Completo» ed «Essenziale» sono due tabelle e i risultati non cambiano (prove di equivalenza su sei frasi). Scelte senza senso (preposizioni nascoste, simbolo ridotto fuori dagli articoli) riportate alla più vicina.
