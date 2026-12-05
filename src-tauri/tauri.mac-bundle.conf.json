@@ -17,7 +17,11 @@
     "longDescription": "Scrivi un testo italiano e vedi sopra ogni parola il pittogramma ARASAAC giusto, pronto da stampare.",
     "resources": {
       "../data/build/": "dati/",
-      "../docs/LICENZE-TERZE-PARTI.txt": "LICENZE.txt"
+      "../docs/LICENZE-TERZE-PARTI.txt": "LICENZE.txt",
+      "../LICENSE-MIT": "LICENSE-MIT.txt",
+      "../LICENSE-APACHE": "LICENSE-APACHE.txt",
+      "../docs/LICENZE-DIPENDENZE.txt": "LICENZE-DIPENDENZE.txt",
+      "../docs/licenze/": "licenze/"
     },
     "macOS": {
       "minimumSystemVersion": "11.0",
