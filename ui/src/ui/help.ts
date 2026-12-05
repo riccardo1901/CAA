@@ -1,6 +1,7 @@
 // Le scorciatoie da tastiera (M11-8, PIANO-M11.md 3.7): una finestra con tutte le scorciatoie divise per argomento,
 // scritte come tasti. Si apre con F1 o da «Altro › Scorciatoie da tastiera»; Esc la chiude.
 import { finestra, finestraAperta } from "./dialog";
+import { tastiVisibili } from "./piattaforma";
 
 /** [tasti, cosa fanno]. I tasti separati da «+» si premono insieme, «o» separa alternative. */
 const GRUPPI: Array<[string, Array<[string, string]>]> = [
@@ -39,7 +40,7 @@ const GRUPPI: Array<[string, Array<[string, string]>]> = [
 function tasti(t: string): HTMLElement {
   const span = document.createElement("span");
   span.className = "keys";
-  t.split(" o ").forEach((alt, i) => {
+  tastiVisibili(t).split(" o ").forEach((alt, i) => {
     if (i > 0) span.append(" o ");
     alt.split("+").forEach((k, j) => {
       if (j > 0) span.append("+");
@@ -74,7 +75,7 @@ export function apriScorciatoie(): void {
       const dt = document.createElement("dt");
       dt.append(tasti(k));
       const dd = document.createElement("dd");
-      dd.textContent = cosa;
+      dd.textContent = tastiVisibili(cosa);
       dl.append(dt, dd);
     }
     sezione.append(h3, dl);

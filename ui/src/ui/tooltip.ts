@@ -5,6 +5,8 @@
 // Il testo viene da data-tip (messo con suggerimento()) oppure, per tutto il resto, dall'attributo title: mentre il
 // riquadro è aperto il title si toglie, perché non compaia anche il suggerimento del browser, e poi si rimette.
 
+import { èMac, tastiVisibili } from "./piattaforma";
+
 const RITARDO_MS = 400;
 
 let tip: HTMLDivElement | null = null;
@@ -12,17 +14,17 @@ let attuale: HTMLElement | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let titoloSalvato: string | null = null;
 
-/** I nomi dei tasti come li vuole aria-keyshortcuts («Ctrl+Maiusc+U» → «Control+Shift+U»). */
+/** I nomi dei tasti come li vuole aria-keyshortcuts («Ctrl+Maiusc+U» → «Control+Shift+U»; su Mac «Meta+Shift+U»). */
 function perAria(tasti: string): string {
   return tasti
     .split(/\s+o\s+/)
-    .map((t) => t.replace(/Ctrl/g, "Control").replace(/Maiusc/g, "Shift").replace(/↓/g, "ArrowDown").replace(/\s+/g, ""))
+    .map((t) => t.replace(/Ctrl/g, èMac() ? "Meta" : "Control").replace(/Maiusc/g, "Shift").replace(/↓/g, "ArrowDown").replace(/\s+/g, ""))
     .join(" ");
 }
 
 /** Mette il suggerimento a un controllo: testo, scorciatoia (facoltativa) e spiegazione per quando è spento. */
 export function suggerimento(el: HTMLElement, testo: string, opzioni: { tasti?: string; spento?: string } = {}): void {
-  el.dataset.tip = opzioni.tasti ? `${testo} · ${opzioni.tasti}` : testo;
+  el.dataset.tip = opzioni.tasti ? `${testo} · ${tastiVisibili(opzioni.tasti)}` : testo;
   if (opzioni.tasti) el.setAttribute("aria-keyshortcuts", perAria(opzioni.tasti));
   if (opzioni.spento) el.dataset.tipOff = opzioni.spento;
   else delete el.dataset.tipOff;
