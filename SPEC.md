@@ -13,9 +13,9 @@ Costruiamo un programma gratuito, installato sui PC della scuola, con cui i doce
 - **SymWriter** simbolizza bene mentre si scrive, ma ha un costo di licenza per postazione e usa simboli Widgit proprietari, diversi da quelli che gli studenti usano con logopedisti e CTS.
 - **SimCAA** è gratuito e usa ARASAAC, ma è macchinoso: bisogna creare progetto e capitolo prima di scrivere, scrittura e impaginazione sono due ambienti separati, e plurali e tempi verbali si sistemano a mano.
 
-**Cosa facciamo diversamente.** Apri, scrivi, i simboli si flettono da soli, correggi con un clic, stampi. Un solo schermo. I documenti di riferimento stanno in una biblioteca condivisa sul server della scuola; ognuno ne fa una copia e la adatta ai propri studenti.
+**Cosa facciamo diversamente.** Apri, scrivi, i simboli si flettono da soli, correggi con un clic, stampi. Un solo schermo. I documenti di riferimento stanno in una biblioteca condivisa su un Drive condiviso Google dell'istituto; ognuno ne fa una copia e la adatta ai propri studenti.
 
-**Simboli.** Pittogrammi ARASAAC (Governo d'Aragona, licenza CC BY-NC-SA): circa 13.000 simboli, con le parole italiane già associate. Il programma è e resta **non commerciale**: nessuna vendita, nessuna pubblicità.
+**Simboli.** Pittogrammi ARASAAC (Governo d'Aragona, licenza CC BY-NC-SA): circa 14.000 simboli (13.924 a novembre 2026), con le parole italiane già associate. Il programma è e resta **non commerciale**: nessuna vendita, nessuna pubblicità.
 
 ## Principi di progetto
 
@@ -55,8 +55,8 @@ La v1 fa una cosa sola molto bene: trasformare un testo italiano in testo simbol
 - 4 dimensioni di simbolo predefinite (piccolo, medio, grande, molto grande)
 - Regole per articoli e preposizioni configurabili per documento
 - Simboli personali: importare un'immagine (foto o disegno) e associarla a una parola
-- Biblioteca condivisa sul server della scuola, copie personali locali, "Adatta" e "Pubblica"
-- Stampa A4 e esportazione PDF
+- Biblioteca condivisa su Drive condiviso Google dell'istituto, copie personali locali, "Adatta" e "Pubblica"
+- Stampa A4 e esportazione PDF (niente PNG: tolto dopo la decisione su M10)
 - Installer Windows (MSI) per distribuzione sui PC della scuola
 
 **Fuori dalla v1 (vedi `docs/IDEE.md`):**
@@ -104,7 +104,7 @@ Il motore non tocca mai la rete né il disco: legge solo il lessico già caricat
 | `caa-engine` | Rust (libreria pura, nessun I/O) | Testo → token annotati con lemma, categoria, tratti, pittogramma, modificatori, alternative | Lessico compilato |
 | `caa-lexicon-build` | Rust (strumento a riga di comando) | Costruisce il lessico compilato da ARASAAC, Morph-it! e correzioni curate | Dati sorgente |
 | `caa-eval` | Rust (riga di comando) | Esegue il motore sul corpus di test e produce le metriche | `caa-engine` |
-| `caa-store` | Rust | Documenti, biblioteca, copie personali, sincronizzazione su cartella di rete | File system |
+| `caa-store` | Rust | Documenti, biblioteca, copie personali, cartella del Drive condiviso | File system |
 | `src-tauri` | Rust | Comandi esposti all'interfaccia, accesso ai pittogrammi locali, impostazioni | Tutti i precedenti |
 | `ui` | TypeScript + Vite + ProseMirror (pannelli in Svelte) | Editor, menu alternative, biblioteca, stampa | Comandi Tauri |
 
@@ -122,30 +122,30 @@ Tre fonti, tenute in **file separati** e unite solo a runtime tramite la stringa
 
 | Fonte | Cosa fornisce | Licenza | File compilato |
 | --- | --- | --- | --- |
-| ARASAAC | Circa 13.000 pittogrammi, parole chiave italiane per pittogramma, categoria della parola chiave | CC BY-NC-SA 4.0 ([Global Symbols](https://globalsymbols.com/symbolsets/arasaac/symbols/14323?locale=tr)) | `picto_index.bin` + cartella immagini |
+| ARASAAC | 13.924 pittogrammi (novembre 2026), parole chiave italiane per pittogramma, categoria della parola chiave | CC BY-NC-SA 4.0 ([Global Symbols](https://globalsymbols.com/symbolsets/arasaac/symbols/14323?locale=tr)) | `picto_index.bin` + cartella immagini |
 | Morph-it! | Forme flesse → lemma + tratti morfologici | CC BY-SA 2.0 oppure LGPL, a scelta ([readme](https://app.unpkg.com/italian-verbs-dict@3.4.0/files/dist/readme-morph-it.txt)) | `morph.fst` + `morph_feats.bin` |
 | Correzioni curate (nostre) | Forme mancanti, lessico scolastico, preferenze lemma→pittogramma, regole su parole funzionali | Nostra scelta (consigliata CC BY-SA, per restituire alla comunità) | `overrides/*.tsv` versionati in git |
 
 ### ARASAAC
 
-- Ogni pittogramma ha un id numerico e, per lingua, una lista di parole chiave. Ogni parola chiave porta una **categoria numerica**: nei dati osservati il tipo 2 corrisponde ai nomi e il tipo 3 ai verbi ([bildquelle](https://github.com/Lautstark/bildquelle)). La mappatura completa (nomi propri, aggettivi e avverbi, contenuti sociali, varie) va verificata sui dati scaricati prima di usarla nel punteggio.
+- Ogni pittogramma ha un id numerico e, per lingua, una lista di parole chiave (124 pittogrammi non ne hanno in italiano). Ogni parola chiave porta una **categoria numerica**, verificata su esempi reali in M1 ([bildquelle](https://github.com/Lautstark/bildquelle) citava solo i tipi 2 e 3): 1 = nomi propri e luoghi, 2 = nomi comuni, 3 = verbi (anche perifrasi come "fare il bagno"), 4 = aggettivi, numeri e avverbi, 5 = frasi, esclamazioni e cartelli, 6 = orari, mesi, pulsanti e parole funzionali isolate; 615 parole chiave non hanno tipo e non sono affidabili per il punteggio. Una parola chiave può avere un campo `plural` (7.079 casi: "ape" → "api"); 52 volte coincide con la parola stessa. Dettagli e conteggi in `docs/RAPPORTO-M1.md`.
 - Molte parole chiave sono **multiparola** ("ferro da stiro", "scuola media"): diventano voci del dizionario delle espressioni (fase 6 del motore).
-- Le immagini si scaricano per id dal server statico; un dataset pubblico usa lo schema `static.arasaac.org/pictograms/<id>/<id>_<risoluzione>.png` ([Propicto](https://huggingface.co/datasets/Propicto/propicto-orfeo/blob/ac2b428b88a77b1aa2257cc3a5209b63883de1c5/README.md)). Endpoint esatti e risoluzioni disponibili vanno verificati sulla documentazione sviluppatori di ARASAAC al momento dello script.
-- **Risoluzione consigliata:** 500 px, convertiti in WebP alla build. Basta per la stampa a dimensione "molto grande" e tiene l'installazione su qualche centinaio di MB (da misurare).
+- Le immagini si scaricano per id dal server statico; un dataset pubblico usa lo schema `static.arasaac.org/pictograms/<id>/<id>_<risoluzione>.png` ([Propicto](https://huggingface.co/datasets/Propicto/propicto-orfeo/blob/ac2b428b88a77b1aa2257cc3a5209b63883de1c5/README.md)). Verificati in M1: le parole chiave si scaricano da `https://api.arasaac.org/v1/pictograms/all/it` e le immagini sono disponibili a 300, 500 e 2500 px.
+- **Risoluzione consigliata:** 500 px, convertiti in WebP alla build. Basta per la stampa a dimensione "molto grande" e tiene l'installazione su qualche centinaio di MB (misurati: 239 MB per 13.924 immagini).
 - **Attribuzione obbligatoria** nel programma (schermata Informazioni) e in fondo a ogni stampa o PDF: pittogrammi di Sergio Palao, proprietà del Governo d'Aragona, ARASAAC, licenza CC BY-NC-SA.
 
 ### Morph-it!
 
 - Lessico di forme flesse con lemma e tratti: una riga per forma, nel formato `forma → lemma → tratti`, per esempio `caschi casco NOUN-M:p` e `abominevole abominevole ADJ:pos+m+s` ([LREC, DFKI](https://www-live.dfki.de/fileadmin/user_upload/import/6263_LREC-Merge-Res-IT-TD.pdf); [Corpora-List](https://listserv.linguistlist.org/pipermail/corpora/2004-November/005439.html)).
-- Già alla versione 0.11 conteneva circa 569.000 voci e 28.500 lemmi; le versioni successive superano i 35.000 lemmi.
-- **Lacune note, dichiarate dagli autori:** vocabolario quotidiano incompleto, nomi propri, prestiti, diminutivi e molte forme verbali con clitici attaccati ([UniBo](https://cris.unibo.it/handle/11585/15321)). Il motore deve quindi analizzare i clitici da sé (fase 4) e lo strato di correzioni deve coprire il lessico scolastico mancante.
+- La versione 048 (usata in M1) ha 505.074 righe, circa 404.700 forme e 34.600 lemmi (dopo la normalizzazione delle chiavi) e 664 etichette distinte; il file è in codifica ISO-8859-15 e va convertito in UTF-8. Due righe sono separate da spazi invece che da tabulazioni: il lettore le ripara. Il sito di Unibo rifiuta ogni User-Agent diverso da quello di curl, quindi lo script di scarico usa `curl`.
+- **Lacune note, dichiarate dagli autori:** vocabolario quotidiano incompleto, nomi propri, prestiti, diminutivi e molte forme verbali con clitici attaccati ([UniBo](https://cris.unibo.it/handle/11585/15321)). Il motore deve quindi analizzare i clitici da sé (fase 4) e lo strato di correzioni deve coprire il lessico scolastico mancante. La versione 048 contiene però già alcune forme con clitici attaccati (`dammi` = dare + mi, `lavarsi` = lavare + si), conservate come clitico nelle letture.
 - Le congiunzioni coordinanti e subordinanti non sono distinte: per noi è irrilevante.
 
 ### Correzioni curate
 
 File TSV leggibili e modificabili da un docente, versionati in git:
 
-- `forms_extra.tsv`: forme mancanti (`forma, lemma, tratti`)
+- `forms_extra.tsv`: forme mancanti (`forma, lemma, tratti`); per le parole con una chiave ARASAAC bastano le eccezioni (fase 3, punto 2)
 - `lemma_picto.tsv`: pittogramma preferito per lemma e categoria, con priorità (`lemma, categoria, id, priorità, nota`)
 - `mwe_extra.tsv`: espressioni multiparola aggiuntive
 - `function_words.tsv`: comportamento di articoli, preposizioni, ausiliari (simbolo, nessun simbolo, simbolo ridotto)
@@ -165,7 +165,7 @@ flowchart TB
   B["Passata B · strutture (fasi 4–6)<br/>verbi pronominali, tempi composti, perifrasi<br/>multiparola sulla sequenza decisa"]
   R["Resa (fasi 8–10)<br/>pittogramma, plurale, passato, futuro<br/>visibilità delle parole funzionali, 8 alternative"]
   OUT["Token annotati, restituiti all'editor"]
-  LEX["Lessico compilato<br/>morph.fst, picto_index, mwe.trie, tagger.bin"]
+  LEX["Lessico compilato<br/>morph.fst, picto_index, mwe.bin, tagger.bin"]
   T["Scelte del docente<br/>scelte forzate, sensi bloccati, memoria delle correzioni"]
   IN --> PREP --> A --> B --> R --> OUT
   B -->|"ripete forzando una lettura se la sua p ≥ 0,2"| A
@@ -205,7 +205,7 @@ pub struct Token {
     pub surface: String,
     pub kind: TokenKind,               // Word, Number, Punct, Symbol, Unknown
     pub analysis: Option<Analysis>,    // lemma, categoria, tratti scelti
-    pub group: Option<GroupRef>,       // appartenenza a tempo composto o multiparola
+    pub group: Option<GroupRef>,       // appartenenza a tempo composto o multiparola (id, tipo, testa o membro)
     pub picto: Option<PictoRef>,       // id ARASAAC o simbolo personale
     pub modifiers: Modifiers,          // PLURAL | PAST | FUTURE (bitflag)
     pub display: Display,              // Full, Reduced, TextOnly, Hidden
@@ -236,8 +236,9 @@ Lavora su una copia per la ricerca; il testo originale resta intatto per la visu
 
 Divide su spazi e punteggiatura, poi gestisce i casi italiani:
 
-- **Elisione**: un token che contiene `'` seguito da lettera si divide in due: `l'albero` → `l'` + `albero`; `dell'acqua` → `dell'` + `acqua`; `c'era` → `c'` + `era`; `quest'anno` → `quest'` + `anno`. Il prefisso eliso si risolve con una piccola tabella (`l'` → il/la/lo, `un'` → una, `dell'` → di + il, `c'` → ci, `m'` → mi, `s'` → si, `t'` → ti, `v'` → vi, `d'` → di, `quest'`, `quell'`, `nessun'`, `buon'`, `sant'`).
+- **Elisione**: un token che contiene `'` seguito da lettera si divide in due: `l'albero` → `l'` + `albero`; `dell'acqua` → `dell'` + `acqua`; `c'era` → `c'` + `era`; `quest'anno` → `quest'` + `anno`. Il prefisso eliso si risolve con una piccola tabella (`l'` → il/la/lo, `un'` → una, `dell'` → di + il, `c'` → ci, `m'` → mi, `s'` → si, `t'` → ti, `v'` → vi, `d'` → di, `quest'`, `quell'`, `nessun'`, `buon'`, `sant'`, più le preposizioni articolate `all'`, `dall'`, `nell'`, `sull'`; la tabella è `ELIDED_PREFIXES` in `caa-engine`).
 - **Eccezioni**: `po'` (troncamento: "un po'" è un'espressione), `mo'`, imperativi tronchi `da'`, `fa'`, `di'`, `sta'`, `va'`.
+- **Apostrofo finale** (`po'`, `E'`, `perche'`): si prova prima la forma con l'apostrofo, poi la forma accentata (`perche'` → `perché`, `E'` → `è`, solo se esiste nel lessico); se nessuna esiste è una virgoletta e si stacca come punteggiatura. Il testo originale e gli offset non cambiano mai: la normalizzazione si applica a ogni token, non al testo intero.
 - **Numeri**: cifre come token `Number`; "3" e "tre" hanno lo stesso trattamento. Orari ("alle 8", "8:30") e date restano token unici.
 - **Trattini**: `anti-age` resta un token; il trattino di dialogo (– o — a inizio riga) è punteggiatura.
 - **Offset**: ogni token porta l'intervallo originale, già convertito in UTF-16.
@@ -258,18 +259,20 @@ Per ogni token parola si cercano **tutte** le analisi nel lessico (`morph.fst` +
 **Mappatura dei tratti.** Le etichette di Morph-it! (oltre 600 combinazioni, come `VER:ind+pres+1+p`, `NOUN-F:p`, `VER:impr+pres+2+s`, `WH-CHE`; [R0mb0](https://github.com/R0mb0/Morph-it_Lexicon_Processor_Exporter), [ACL](https://aclanthology.org/2015.mtsummit-papers.12.pdf)) si convertono alla build in una struttura interna:
 
 ```rust
-pub enum Cat { Noun, Propn, Verb, Aux, Modal, Adj, Adv, Art, Adp, ArtAdp, Pron, Clitic, Det, Conj, Num, Intj, Punct }
-pub struct Feats { gender: Option<G>, number: Option<N>, mood: Option<Mood>, tense: Option<Tense>, person: Option<u8> }
+pub enum Cat { Noun, Propn, Verb, Aux, Modal, Adj, Adv, Art, Adp, ArtAdp, Pron, Clitic, Det, Conj, Num, Intj, Punct, Sym }
+pub struct Feats { gender: Option<G>, number: Option<N>, mood: Option<Mood>, tense: Option<Tense>, person: Option<u8>,
+                   degree: Option<Degree>, enclitic: Option<Enclitic>, verb_kind: VerbKind }
 ```
 
-Il primo compito su questi dati è **elencare tutte le etichette distinte** presenti nel file e scrivere la tabella di conversione completa: nessuna etichetta deve finire in un ramo "altro" non gestito.
+Il primo compito su questi dati è **elencare tutte le etichette distinte** presenti nel file e scrivere la tabella di conversione completa: nessuna etichetta deve finire in un ramo "altro" non gestito. Fatto in M2: le 664 etichette sono tutte mappate (`sym` raccoglie abbreviazioni, emoticon e simboli; `verb_kind` distingue i causativi e gli aspettuali CAU e ASP; `degree` il grado dell'aggettivo; `enclitic` i 41 clitici attaccati al verbo). La tabella è in `crates/caa-lexicon-build/src/labels.rs`, le scelte in `docs/RAPPORTO-M2.md`.
 
 **Parole sconosciute** (non in lessico):
 
 1. **Maiuscola, anche a inizio frase** → lettura `Propn` con punteggio alto ("Marco", "Crema"). Le parole che invece sono in lessico ma hanno la maiuscola a metà frase ("Rosa", "Bianca", "Serena") ricevono una lettura Propn in più, con bonus: decide la fase 7.
-2. **Errore di battitura**: ricerca con automa di Levenshtein a distanza 1 sul lessico (il crate `fst` lo supporta nativamente). Se c'è una sola forma vicina frequente, la si propone come lettura con confidenza bassa e la parola viene sottolineata.
-3. **Indovino per suffisso**: `-mente` → avverbio; `-zione`, `-sione`, `-tà` → nome femminile; `-are/-ere/-ire` → infinito; `-ando/-endo` → gerundio; `-ato/-uto/-ito` → participio. Sempre confidenza bassa.
-4. Altrimenti token `Unknown`: nessun simbolo, sottolineatura.
+2. **Chiave ARASAAC esatta**: se la forma non ha letture in Morph-it! (né in `forms_extra.tsv`) ma, normalizzata, è una chiave di `picto_index.bin`, si crea una lettura dalla categoria della parola chiave ARASAAC (tipi verificati in `docs/RAPPORTO-M1.md`): tipo 1 → `Propn`, tipo 2 → `Noun`, tipo 3 → `Verb` all'infinito, tipo 4 → `Adj` (`Adv` se termina in `-mente`). I tipi 5 e 6 (frasi, lettere, orari) e le chiavi senza tipo non producono una lettura e si prosegue con i punti seguenti. Il lemma è la chiave stessa; se la chiave è un plurale indicato da ARASAAC (flag `PLURAL_FORM`), la lettura è plurale e il lemma è la parola chiave singolare (se l'indice non basta per risalirvi, `picto_index.bin` si estende con il singolare). Genere e numero si deducono dal flag di plurale e dal suffisso (-o/-i, -a/-e); dove restano dubbi il tratto resta vuoto e decide la fase 7. Confidenza intermedia, da tarare sul corpus: la parola ha un pittogramma, ma l'analisi grammaticale è dedotta. È la regola che rende inutile elencare a mano in `forms_extra.tsv` le parole con un pittogramma ma sconosciute a Morph-it! (a novembre 2026 circa 1.150 nomi comuni); `forms_extra.tsv` resta per le eccezioni e per le forme coniugate dei verbi. `caa-eval` riporta quante parole del corpus sono risolte in questo modo.
+3. **Errore di battitura**: ricerca con automa di Levenshtein a distanza 1 sul lessico (il crate `fst` lo supporta nativamente). Se c'è una sola forma vicina frequente, la si propone come lettura con confidenza bassa e la parola viene sottolineata. (Implementazione di M4: senza frequenze, vale "una sola forma a distanza 1 e parola di almeno 5 lettere".)
+4. **Indovino per suffisso**: `-mente` → avverbio; `-zione`, `-sione`, `-tà` → nome femminile; `-are/-ere/-ire` → infinito; `-ando/-endo` → gerundio; `-ato/-uto/-ito` → participio. Sempre confidenza bassa.
+5. Altrimenti token `Unknown`: nessun simbolo, sottolineatura.
 
 ### 4. Clitici e verbi pronominali
 
@@ -369,7 +372,8 @@ Decisa la lettura, si sceglie il pittogramma con una catena di priorità. Si pre
 6. Indice ARASAAC, cercando nell'ordine:
     - la **forma esatta** ("occhiali", "forbici": i plurali fissi hanno spesso una parola chiave propria);
     - il **singolare dello stesso genere** ("maestre" → "maestra", non "maestro");
-    - il **lemma**.
+    - il **lemma**;
+    - il **plurale**, se il singolare non ha pittogramma (estensione di M4, per nomi e aggettivi: ARASAAC ha "pastelli" e "sassi", non "pastello" e "sasso"; i plurali irregolari come labbro → labbra si accettano solo se Morph-it! li conferma come plurale dello stesso lemma).
 
     A parità, vince il pittogramma la cui parola chiave ha la **stessa categoria** della lettura scelta, poi quello in cui la parola è la **prima parola chiave**, poi quello con **meno parole chiave** (più specifico).
 7. Stessa ricerca ignorando la categoria (penalità sulla confidenza)
@@ -420,16 +424,18 @@ Prodotti da `caa-lexicon-build`, caricati con mmap all'avvio, versionati con un 
 | File | Contenuto | Struttura | Licenza di derivazione |
 | --- | --- | --- | --- |
 | `morph.fst` | forma → indice nella tabella letture | `fst::Map` | Morph-it! (BY-SA / LGPL) |
-| `morph_feats.bin` | tabella letture: lemma id, categoria, tratti | array compatto (rkyv o bincode) | Morph-it! |
+| `morph_feats.bin` | testo dei lemmi e tabella letture (lemma id, categoria, tratti) | record da 12 byte letti direttamente dal file mappato | Morph-it! |
 | `lemmas.fst` | stringhe dei lemmi ↔ id | `fst::Map` | Morph-it! |
-| `picto_index.bin` | chiave normalizzata → lista di (id pittogramma, categoria, è prima chiave, numero chiavi, è plurale) | hash map serializzata | ARASAAC (BY-NC-SA) |
-| `mwe.trie` | sequenze di lemmi → pittogrammi | trie serializzato | ARASAAC |
-| `tagger.bin` | prior di lettura e trigrammi di categoria | tabelle di log-probabilità | treebank (licenza da verificare) |
+| `picto_index.bin` | chiave normalizzata → lista di (id pittogramma, insieme dei tipi ARASAAC, flag: prima chiave, plurale derivato, multiparola, plurale invariabile, precisazione tolta; numero chiavi; singolare per i plurali derivati) | `fst` incorporato + record da 12 byte + testi dei singolari | ARASAAC (BY-NC-SA) |
+| `mwe.bin` | sequenze di lemmi → pittogrammi (M6; serve il motore per lemmatizzare): `fst` sequenza di lemmi separati da spazio → record da 12 byte (pittogramma, parola chiave originale, flag, numero di parole chiave e di parole) | `fst` + record + testi | ARASAAC, in `arasaac/` |
+| `tagger.bin` | prior di lettura e trigrammi di categoria (M5): trigrammi e probabilità delle categorie in `f32`, `fst` forma → record (categoria, conteggio, lemma più frequente) | tabelle di log-probabilità + `fst` + record da 12 byte | treebank ISDT (CC BY-NC-SA 3.0), in `treebank/` |
 | `overrides/` | TSV curati | testo | nostra |
 
 I file restano separati per licenza (vedi Fonti dati). Il join avviene in memoria tramite la stringa del lemma normalizzata.
 
-**Normalizzazione delle chiavi** (identica alla build e a runtime, unica funzione condivisa): minuscolo, NFC, apostrofi uniformati, spazi singoli. Gli accenti **restano** ("pera" e "perà" non devono collassare), ma esiste una seconda chiave senza accenti usata solo come ripiego per i refusi.
+**Formato (M2).** Ogni ricerca passa da un automa `fst` che restituisce la posizione di un record a lunghezza fissa; i file si leggono direttamente dalla memoria mappata, senza ricostruire strutture all'avvio (caricamento misurato: 0,3–0,5 ms, compreso il controllo di integrità degli automi). Il lettore sta in `caa-engine` e lavora su byte già caricati, l'apertura dei file con `mmap` sta in `caa-store`. Gli `.bin` iniziano con un'intestazione di 28 byte (magic, numero di schema, identificativo di build, tre contatori) e il lettore rifiuta file troncati, incoerenti o di schema diverso; gli automi `fst` si verificano con la loro somma di controllo all'apertura. L'identificativo di build (hash dei dati di partenza) sta anche nei due automi morfologici come chiave sentinella: file di build diverse aperti insieme danno un errore, non ricerche vuote. L'ordine delle letture di una forma è per categoria e poi per lemma: serve solo a essere deterministico e non ha significato, la scelta della lettura spetta alla fase 7. Le parole chiave ARASAAC con una precisazione tra parentesi ("castagno (albero)", "(la) atleta") sono registrate senza la parte tra parentesi; se una chiave ha più tipi ARASAAC si conservano tutti; i plurali derivati ricordano la parola chiave singolare, che la fase 3 usa come lemma.
+
+**Normalizzazione delle chiavi** (identica alla build e a runtime, unica funzione condivisa): minuscolo, NFC, apostrofi uniformati (anche ‘ ´ `), caratteri invisibili tolti (trattino morbido, spazio di larghezza zero, word joiner, BOM: arrivano da testo copiato da Word o PDF), "İ" → "i", spazi singoli. Gli accenti **restano** ("pera" e "perà" non devono collassare), ma esiste una seconda chiave senza accenti usata solo come ripiego per i refusi (la funzione `fold_accents` è in `caa-engine`; l'indice dedicato si costruisce in M4–M5, quando serve).
 
 ### Build del lessico (`caa-lexicon-build`)
 
@@ -437,9 +443,11 @@ I file restano separati per licenza (vedi Fonti dati). Il join avviene in memori
 2. Aggiunge `forms_extra.tsv`.
 3. Legge il JSON delle parole chiave italiane ARASAAC; per ogni chiave registra categoria, posizione nella lista, flag plurale.
 4. Lemmatizza ogni chiave multiparola con il motore stesso (bootstrap: prima si costruisce il lessico morfologico, poi si usa per il trie).
-5. Calcola le statistiche del tagger dal treebank (conteggi, smoothing additivo per i trigrammi, ripiego su bigrammi).
+5. Calcola le statistiche del tagger dal treebank ISDT, solo la parte `train` (conteggi per forma; trigrammi con smoothing per interpolazione fra trigrammi, bigrammi e unigrammi). Facoltativo: senza treebank non si scrive `tagger.bin` e il motore usa la scelta provvisoria di M4.
 6. Scrive i file e un `manifest.json` con versioni delle fonti, data, numero di schema, conteggi (forme, lemmi, pittogrammi, chiavi senza pittogramma, pittogrammi senza chiave italiana).
-7. Stampa un **rapporto di copertura**: quante parole chiave ARASAAC italiane non hanno un lemma in Morph-it! (vanno in `forms_extra.tsv` o sono multiparola).
+7. Stampa un **rapporto di copertura**: quante parole chiave ARASAAC italiane non hanno un lemma in Morph-it! (le parole di una parola con una chiave ARASAAC sono coperte dalla fase 3, punto 2; in `forms_extra.tsv` vanno le eccezioni e le forme coniugate dei verbi).
+
+Il passo 4 (multiparola, `mwe.bin`) non fa parte di M2: dipende dal motore ed è di M6, e c'è. Il passo 5 (statistiche del tagger) è di M5 e c'è.
 
 ### Prestazioni e incrementalità
 
@@ -466,7 +474,7 @@ Il motore si migliora solo misurando: ogni modifica alle regole o ai pesi si acc
 | 6 | Mi sono divertito al parco. | [mi sono divertito] = divertirsi + PASSATO |
 | 7 | Dammi il libro. | dare + mi · libro |
 | 8 | Il bambino stava dormendo. | [stava dormendo] = dormire + PASSATO |
-| 9 | C'era una volta un re. | c' = ci · era = essere + PASSATO (non "era" epoca) |
+| 9 | C'era una volta un re. | c' = ci · era = essere + PASSATO (non "era" epoca). In M7: "ci" + essere alla terza persona forma "esserci" ("c'" nascosto, `strutture.tsv`); l'analisi "c' = ci" resta in `analisi.tsv` |
 | 10 | Ho mangiato il riso. | mangiare + PASSATO · riso = nome |
 | 11 | Ho riso tanto. | [ho riso] = ridere + PASSATO |
 | 12 | I ragazzi hanno fatto colazione. | ragazzo + PLURALE · "fare colazione" + PASSATO |
@@ -479,7 +487,7 @@ Il motore si migliora solo misurando: ogni modifica alle regole o ai pesi si acc
 | 19 | Mangio ancora un po' di pane. | ancora = avverbio · "un po'" non spezzato · pane |
 | 20 | Devo studiare la storia. | dovere + studiare (due simboli) · storia |
 
-I casi con una multiparola (5, 12) dipendono da cosa contiene davvero ARASAAC in italiano: il test va scritto dopo aver controllato l'indice.
+I casi con una multiparola (5, 12) dipendono da cosa contiene davvero ARASAAC in italiano: il test va scritto dopo aver controllato l'indice. Controllato in M1: ARASAAC ha "far colazione" (non "fare colazione") e Morph-it! porta `far` a `fare`, quindi la chiave va lemmatizzata come [fare, colazione].
 
 **2. Corpus reale (metriche).** 20–40 testi veri della scuola: storie, testi semplificati, consegne. Idealmente gli stessi già adattati con SymWriter, così il confronto è diretto.
 
@@ -519,7 +527,7 @@ Colonne: forma, categoria, lemma, pittogrammi accettati (uno o più id separati 
 
 In base a come sono fatti questi sistemi, i guadagni maggiori arrivano di solito in quest'ordine. Va verificato sui nostri dati, ma è l'ordine con cui attaccare l'elenco degli errori:
 
-1. **Lacune di lessico**: forme e lemmi mancanti in `forms_extra.tsv` (lessico scolastico, nomi propri frequenti nelle storie).
+1. **Lacune di lessico**: forme e lemmi mancanti in `forms_extra.tsv` (lessico scolastico, forme coniugate di verbi rari; le parole con una chiave ARASAAC sono già coperte dalla lettura da chiave, fase 3).
 2. **Sensi preferiti**: `lemma_picto.tsv` per i lemmi in cui ARASAAC propone più pittogrammi e il primo non è quello scolastico.
 3. **Prior delle forme ambigue** frequenti (era, sale, porta, riso, ancora, piano, ora, fine).
 4. **Pesi delle regole** di contesto, tarati con una ricerca a griglia sul corpus (pochi parametri, si fa in minuti).
@@ -529,16 +537,27 @@ In base a come sono fatti questi sistemi, i guadagni maggiori arrivano di solito
 
 ### Le correzioni dei docenti come carburante
 
-Ogni correzione nell'editor viene registrata in locale (forma, contesto di due parole, lettura e pittogramma scelti). Una funzione "Invia correzioni" copia il registro anonimo nella cartella condivisa. Periodicamente lo si rivede: le correzioni ricorrenti diventano righe dei file curati, e la versione successiva del lessico migliora per tutti.
+Ogni correzione nell'editor viene registrata in locale (forma, contesto di due parole, lettura e pittogramma scelti). Una funzione "Invia correzioni" copia il registro anonimo nella cartella `correzioni` del Drive condiviso. Periodicamente lo si rivede: le correzioni ricorrenti diventano righe dei file curati, e la versione successiva del lessico migliora per tutti.
 
 ## Editor e interazione
 
-Un solo schermo: barra degli strumenti in alto, foglio al centro, nessun pannello fisso. Il docente scrive come in Word; i simboli compaiono sopra le parole mentre scrive.
+Un solo schermo: intestazione e barra degli strumenti in alto, foglio al centro, **un pannello laterale a destra, richiudibile**, e la barra di stato in basso (decisione dopo le prove di M8b: un pannello è più comodo di un menu che compare sopra il testo, e lascia il foglio libero; richiudibile da M11). Il docente scrive come in Word; i simboli compaiono sopra le parole mentre scrive.
+
+**Struttura dello schermo (M11, `docs/RAPPORTO-M11.md`)**:
+
+- **Intestazione**: segno e nome «Editor CAA», Documenti, Nuovo, titolo del documento, stato del salvataggio, stato della biblioteca, **Stampa…** (l'azione principale) e il menu **«Altro»** (Testo di esempio, Informazioni, Scorciatoie da tastiera, Dimensione dell'interfaccia, avviso di versione nuova).
+- **Barra degli strumenti su una riga sola**: Annulla/Ripeti, Unisci/Dividi, dimensione dei simboli, politica delle parole funzionali. Quando manca spazio i gruppi passano interi nel menu «Altro» (Annulla e Ripeti restano sempre).
+- **Avvisi del documento** in una zona sola sotto la barra (fascia gialla con la ×, lessico nuovo, originale aggiornato).
+- **Pannello laterale con tre schede**: **Simbolo** (le alternative della parola), **Pagina** (le impostazioni di stampa, accanto al foglio che cambia dal vivo), **Memoria** (Cosa ricordo, I miei simboli). Accanto al foglio quando c'è posto; sugli schermi stretti parte chiuso e si apre sopra il foglio quando serve (clic sul simbolo, Alt+↓, F8, Stampa…).
+- **Finestre**: Documenti (con le schede I miei documenti, Biblioteca, Correzioni), Informazioni, Scorciatoie, ritaglio del simbolo personale, primo avvio e le conferme del programma. Tab gira dentro, Esc chiude, il fuoco torna dove era.
+- **Notifiche** in basso a destra: le riuscite spariscono da sole, avvisi ed errori restano finché non si chiudono.
+- **Schermi**: da 1024×600 a 3840×2160, con il ridimensionamento di Windows dal 100% al 200%. Niente misure fisse; la finestra parte all'85% dello schermo. Il foglio non ha zoom: l'A4 orizzontale sotto i 1200 punti di larghezza richiede di scorrere.
+- **Accessibilità**: tutto si raggiunge con la tastiera (primo elemento: «Vai al testo»), anello di fuoco visibile, contrasto WCAG AA controllato da prove automatiche, zone con nome per i lettori di schermo, dimensione dell'interfaccia Normale / Grande / Molto grande (il foglio non cambia), animazioni spente se Windows chiede di ridurle.
 
 ### Modello del documento (ProseMirror)
 
 - **Nodi**: `doc` → `heading` (2 livelli) | `paragraph`; testo inline.
-- **Mark di formattazione**: grassetto, colore del testo, dimensione del testo.
+- **Mark di formattazione**: grassetto, colore del testo, dimensione del testo. La formattazione si applica sempre a **parole intere** (M3): il comando estende la selezione alle parole, e una rete di sicurezza riallinea le parole miste (incolla, annulla) alla formattazione del primo carattere.
 - **Mark `pick`** sulla parola: la scelta esplicita del docente (`picto`, `source` = arasaac | custom | none | textOnly, più lettura opzionale). È un mark, quindi segue il testo durante le modifiche e rientra in annulla/ripeti senza codice aggiuntivo.
 - **Mark `group`**: unione manuale di più parole in un simbolo, o divisione forzata di una multiparola.
 - I pittogrammi calcolati dal motore **non** stanno nel documento: sono decorazioni, rigenerate dal testo.
@@ -552,6 +571,8 @@ Il comportamento del cursore con parole impilate sotto un'immagine è l'unico pu
 
 **Prove di accettazione:** frecce sinistra/destra e su/giù senza salti; selezione col mouse su più righe; doppio clic seleziona la parola; a capo automatico che non separa mai simbolo e parola; copia e incolla; correttore ortografico di sistema; digitazione veloce senza scatti su 3 pagine di testo. Mi aspetto che A vinca; se nessuna passa, la riserva è un editor a celle (ogni parola un blocco) con un campo di testo nascosto per la digitazione.
 
+**Esito di M3** (`docs/RAPPORTO-M3.md`): vince la soluzione **A**, che supera tutte le prove (in Chromium e su Windows con WebView2); la B fallisce a capo, freccia su/giù e clic sul simbolo. Il clic sul simbolo (menu alternative, M8) si risolve dall'elemento colpito (`span` della parola e `posAtDOM`), non da `posAtCoords`.
+
 ### Interazioni
 
 | Azione | Mouse | Tastiera |
@@ -559,21 +580,24 @@ Il comportamento del cursore con parole impilate sotto un'immagine è l'unico pu
 | Cambiare simbolo | clic sul simbolo → menu alternative | Alt+↓ sulla parola al cursore, poi 1–8 |
 | Cercare un simbolo | "Cerca…" nel menu | nel menu, digitare |
 | Prossima parola dubbia | clic sul contatore nella barra di stato | Tab (fuori dal testo) o F8 |
+| Stampare | «Stampa…» in alto → scheda Pagina → «Stampa…» | Ctrl+P, poi Invio |
+| Annullare, ripetere | pulsanti nella barra | Ctrl+Z, Ctrl+Y o Ctrl+Maiusc+Z (anche fuori dal foglio) |
+| Vedere le scorciatoie | «Altro › Scorciatoie da tastiera» | F1 |
 | Unire parole in un simbolo | selezione + "Unisci" | Ctrl+Maiusc+U |
 | Dividere una multiparola | menu della multiparola | Ctrl+Maiusc+D |
 | Simbolo personale | "Simbolo personale…" nel menu | — |
 | Applicare a tutte le occorrenze | casella "usa per tutto il testo" nel menu (attiva per default) | — |
 | Dimensione simboli | 4 pulsanti in barra | Ctrl+1–4 |
 
-**Menu alternative**: griglia di 8 miniature grandi con la parola chiave sotto, la riga "perché" del motore, e le voci fisse "Solo testo", "Nessun simbolo", "Cerca…", "Simbolo personale…". Si apre in meno di 100 ms.
+**Scheda Simbolo del pannello laterale** (al posto del menu a comparsa; si apre cliccando il simbolo, con Alt+Giù o con F8): ricerca in cima, poi griglia di 8 miniature grandi con la parola chiave sotto, la riga "perché" del motore, e le voci fisse "Solo testo", "Nessun simbolo", "Automatico", "Simbolo personale…", i simboli già importati («I miei simboli») e quelli della scuola, le caselle «usa per tutto il testo» e «ricorda per sempre», Unisci/Dividi. Si riempie in meno di 100 ms. I numeri 1–8 scelgono solo con il fuoco nella barra.
 
-**Barra di stato**: "4 parole da controllare" (sotto la soglia di confidenza), numero parole, politica parole funzionali attiva.
+**Barra di stato**: "4 parole da controllare" (sotto la soglia di confidenza; è un pulsante che porta alla prossima), numero parole e, solo se c'è un problema, lo stato del motore. La politica delle parole funzionali si vede solo nella barra degli strumenti (M11: prima era ripetuta qui).
 
 **Simboli personali**: importare PNG/JPG, ritaglio quadrato, salvataggio nel documento e, a scelta, nella propria raccolta o in quella della scuola. Opzione "usa sempre per questa parola".
 
 **Incolla**: da Word o dal web si importa testo con titoli e paragrafi; tutta l'altra formattazione si scarta.
 
-**Primo avvio**: si chiede solo il nome da mostrare (per la biblioteca) e si verifica la cartella condivisa configurata dal tecnico. Poi documento vuoto.
+**Primo avvio**: un benvenuto con una frase su cosa fa il programma; si chiede solo il nome da mostrare (per la biblioteca e il piè di pagina) e si cerca la cartella della biblioteca nel Drive condiviso (vedi sotto). Poi documento vuoto con un **invito sul foglio** (tre suggerimenti e «Prova con un testo di esempio»), che sta sopra il foglio, non entra nel documento né nella stampa e sparisce alla prima lettera.
 
 ## Biblioteca, copie personali, sincronizzazione
 
@@ -589,35 +613,56 @@ Modello **biblioteca + copie personali**: i documenti condivisi sono riferimenti
 | **Originale aggiornato** | Automatico | Chi ha una copia vede un avviso e può aprire l'originale accanto alla propria copia; niente fusione automatica |
 | **Ritira** | Autore o amministratore | Il documento esce dalla biblioteca (spostato in `archivio/`, non cancellato) |
 
-### Cartella condivisa (configurata dal tecnico)
+### Cartella della biblioteca: un Drive condiviso Google
+
+La scuola usa un **Drive condiviso** di Google Workspace per tutto l'istituto. Il programma **non parla con Google**: ogni PC ha installato **Google Drive per computer**, che fa comparire il Drive condiviso come una cartella (per esempio `G:\Drive condivisi\CAA Istituto\`) e pensa lui alla sincronizzazione. Per il programma la biblioteca è quindi una normale cartella; niente accesso, niente password, niente Internet nel programma.
 
 ```text
-\\server\CAA\
+<Drive condiviso>\CAA\
   biblioteca\<uuid>.caa          documenti di riferimento
-  biblioteca\<uuid>.lock         presente mentre l'autore aggiorna
+  biblioteca\<uuid>.lock         presente mentre l'autore aggiorna (indicativo)
   simboli\<uuid>.webp + .json    simboli personali condivisi dalla scuola
-  correzioni\<utente>-<data>.tsv registri anonimi delle correzioni
+  correzioni\<id-casuale>-<data>-<ora>.tsv registri anonimi delle correzioni (il file lo crea l'account Drive di chi invia)
   archivio\                      documenti ritirati
   aggiornamenti\version.json     ultima versione del programma
 ```
 
 Nessun file indice centrale: ogni `.caa` porta i suoi metadati, e il programma costruisce in locale un indice ricercabile (titolo, materia, livello, etichette, autore, data) rileggendo solo i file con data di modifica cambiata.
 
-**Mai SQLite o altri database sulla cartella di rete**: rischio di corruzione con accessi concorrenti. In locale, invece, SQLite va benissimo per l'indice e la cache.
+**Mai SQLite o altri database nella cartella del Drive**: la sincronizzazione lavora sui file interi e due copie di un database creerebbero conflitti. In locale, invece, SQLite va benissimo per l'indice e la cache.
+
+**Come si comporta una cartella sincronizzata** (cambia rispetto a una cartella di rete):
+
+- **I file arrivano con ritardo**: un documento pubblicato compare sugli altri PC dopo qualche secondo o minuto. Va bene: nessuna operazione dipende dall'istantaneità.
+- **Un file può arrivare a metà o non essere ancora scaricato** (Drive per computer in modalità "in streaming"). Si legge solo un file `.caa` completo e valido (lo ZIP si controlla per intero); un file incompleto si salta con un messaggio "in sincronizzazione" e si riprova.
+- **Conflitti**: se due PC modificano lo stesso file, Drive crea una copia "in conflitto". Il modello (solo l'autore modifica un documento di biblioteca) li rende rari; se compaiono, il programma li riconosce dal nome e li mostra come "copia in conflitto" da scegliere.
+- **Permessi**: chi può scrivere nel Drive condiviso può in teoria modificare qualsiasi file. Il "solo l'autore aggiorna" è una regola del programma (campo autore e revisione), non un permesso del Drive; per tutelare i documenti conviene dare ai docenti il ruolo "Collaboratore" e a un paio di persone quello di "Gestore dei contenuti".
+
+### Operazioni
+
+| Operazione | Chi | Cosa succede |
+| --- | --- | --- |
+| **Adatta** | Chiunque | Copia locale del documento di biblioteca; la copia ricorda id e revisione dell'originale |
+| **Pubblica** | Chiunque | Un proprio documento diventa nuovo documento di biblioteca (mai sovrascrive) |
+| **Aggiorna in biblioteca** | Solo l'autore | Nuova revisione dello stesso documento di biblioteca |
+| **Originale aggiornato** | Automatico | Chi ha una copia vede un avviso e può aprire l'originale accanto alla propria copia; niente fusione automatica |
+| **Ritira** | Autore o amministratore | Il documento esce dalla biblioteca (spostato in `archivio/`, non cancellato) |
 
 ### Scritture sicure
 
-- **Scrittura atomica**: si scrive `<uuid>.caa.tmp`, poi si rinomina sopra il file finale. Un'interruzione a metà non lascia mai un documento rotto.
-- **Lock** per l'aggiornamento in biblioteca: file `<uuid>.lock` con utente e ora; considerato scaduto dopo 2 ore.
+- **I documenti personali si salvano da soli, ma solo in locale** (`Documenti\CAA`). Il programma scrive nel Drive soltanto con **Pubblica** e **Aggiorna in biblioteca**, mai con il salvataggio automatico: così Drive non sincronizza a ogni battuta e non nascono conflitti.
+- **Scrittura atomica**: si scrive `<uuid>.caa.tmp` nella stessa cartella, poi si rinomina sopra il file finale; gli altri PC ignorano i `.tmp`. Un'interruzione a metà non lascia mai un documento rotto.
+- **Lock** per l'aggiornamento in biblioteca: file `<uuid>.lock` con utente e ora; considerato scaduto dopo 2 ore. Su un Drive sincronizzato è solo **indicativo** (arriva agli altri PC con ritardo): protegge dal caso comune, non da due scritture nello stesso istante.
 - **Revisione** nel manifest; prima di scrivere si verifica che la revisione su disco sia quella letta. Se è cambiata (caso raro: autore su due PC), si salva come nuovo documento e lo si segnala.
 
 ### Online e offline
 
-- **Online** = la cartella condivisa è raggiungibile (si prova ad aprirla, non si guarda il nome della rete). Controllo all'avvio e ogni 2 minuti.
-- **Offline**: la biblioteca resta consultabile dall'ultima copia in cache (in sola lettura), si può Adattare, e le pubblicazioni vanno in una coda "In attesa di pubblicazione", inviata al rientro.
-- **Documenti personali**: in `Documenti\CAA` dell'utente (così rientrano nei backup e si trovano anche fuori dal programma).
+- **Raggiungibile** = la cartella della biblioteca esiste ed è leggibile (si prova ad aprirla, non si guarda lo stato di Drive). Controllo all'avvio e ogni 2 minuti. Il programma non può sapere se Drive per computer è collegato a Internet: legge e scrive nella cartella, e lì la sincronizzazione è affare di Drive.
+- **Senza connessione**: Drive per computer tiene le copie già scaricate (modalità "mirror", consigliata ai tecnici per questo; in streaming i file mai aperti non si leggono) e sincronizza al rientro. Il programma tiene comunque una propria cache locale dell'ultima copia letta di ogni documento, in sola lettura. Non serve una coda di pubblicazioni: scrivere nella cartella offline funziona e Drive spedisce al rientro; l'avviso "in sincronizzazione" resta finché i file non sono completi.
+- **Documenti personali**: in `Documenti\CAA` dell'utente (così rientrano nei backup e si trovano anche fuori dal programma). Se `Documenti` è già sincronizzato con Drive o OneDrive, vale quanto sopra: niente di nuovo da gestire.
 - **Identità**: nome utente Windows + nome da mostrare scelto al primo avvio. Nessun account, nessuna password nel programma.
-- **Credenziali di rete**: sui PC del dominio la cartella si apre con l'utente Windows. Sui portatili personali, il tecnico configura le credenziali salvate di Windows; il programma non gestisce password.
+- **Accesso al Drive**: ogni docente accede con il proprio account Google dell'istituto in Google Drive per computer. Anche sui portatili personali basta installarlo e accedere. Il programma non gestisce password.
+- **Trovare la cartella**: al primo avvio il programma cerca da solo le unità con una cartella `Drive condivisi` (o `Shared drives`) e propone le cartelle `CAA` che contengono `biblioteca`; se non la trova, l'utente scrive il percorso. La lettera dell'unità cambia da PC a PC: il percorso scelto è salvato per utente, e `config.json` (se c'è) può dare un nome di Drive condiviso e di cartella invece di una lettera.
 
 ## Formato file
 
@@ -653,10 +698,11 @@ La stampa è l'uscita principale (le storie si stampano e si leggono su carta), 
 - Opzione **una frase per riga**, comune nei materiali CAA.
 - Opzione **tutto maiuscolo** (stampato maiuscolo per i primi lettori), solo in resa: il testo salvato non cambia.
 - Testo sopra o sotto il simbolo.
-- Bordo attorno a ogni simbolo: sì/no.
+- Bordo attorno al solo simbolo: sì/no. Riquadro attorno a simbolo e parola: sì/no (fino a M10 «Contorna simbolo e parola» nella barra degli strumenti; da M11 nella scheda Pagina, stesso comportamento: vale per il documento e il computer ricorda l'ultima scelta per i documenti nuovi).
+- Le impostazioni stanno nella **scheda Pagina** del pannello laterale (fino a M10 erano una finestra), accanto al foglio che cambia dal vivo.
 - Caratteri ad alta leggibilità inclusi nel programma, entrambi con licenza libera SIL OFL: Atkinson Hyperlegible e Lexend.
 
-**Piè di pagina obbligatorio** (piccolo, grigio): attribuzione ARASAAC (pittogrammi di Sergio Palao, proprietà del Governo d'Aragona, licenza CC BY-NC-SA). Facoltativi: titolo, autore, numero di pagina.
+**Piè di pagina obbligatorio** (piccolo, grigio): attribuzione ARASAAC (pittogrammi di Sergio Palao, proprietà del Governo d'Aragona, licenza CC BY-NC-SA). Facoltativi: titolo, il nome di chi usa il programma (scritto al primo avvio), numero di pagina. Per le copie adattate dalla biblioteca non si stampa l'autore dell'originale (servirebbe un dato nuovo nel documento: dopo la v1).
 
 **Uscite:**
 
@@ -664,16 +710,15 @@ La stampa è l'uscita principale (le storie si stampano e si leggono su carta), 
 | --- | --- | --- |
 | Stampa | Dialogo di stampa di sistema dalla webview, con CSS `@page` | Da provare sulle stampanti della scuola |
 | PDF | Stampa su PDF della webview (WebView2 offre una funzione dedicata; esporla da Rust è da verificare) | Ripiego: stampante "Microsoft Print to PDF" |
-| Immagine per pagina (PNG) | Rendering della pagina | Utile per lavagna interattiva e messaggi |
 | Word (.docx) | — | Fuori v1: vedi `docs/IDEE.md` |
 
 ## Deployment, aggiornamenti, privacy
 
-**Installazione nella scuola.** Installer MSI per macchina, generato da Tauri, distribuito dal tecnico (manualmente o via criteri di gruppo). I pittogrammi e il lessico sono dentro l'installazione, in sola lettura. Un file `config.json` in `ProgramData` contiene il percorso della cartella condivisa: il tecnico lo imposta una volta, gli utenti non lo vedono.
+**Installazione nella scuola.** Installer MSI per macchina, generato da Tauri, distribuito dal tecnico (manualmente o via criteri di gruppo). I pittogrammi e il lessico sono dentro l'installazione, in sola lettura. Un file `config.json` in `ProgramData` può contenere il nome del Drive condiviso e della cartella della biblioteca (non una lettera di unità, che cambia da PC a PC): il tecnico lo imposta una volta, gli utenti non lo vedono. Su ogni PC deve essere installato Google Drive per computer.
 
-**Installazione a casa.** Lo stesso installer, disponibile nella cartella condivisa (e, se vorrai, su una pagina pubblica di rilascio: la ridistribuzione non commerciale dei pittogrammi è consentita con l'attribuzione). Senza `config.json` il programma funziona solo in locale.
+**Installazione a casa.** Lo stesso installer, disponibile nel Drive condiviso (e, se vorrai, su una pagina pubblica di rilascio: la ridistribuzione non commerciale dei pittogrammi è consentita con l'attribuzione). Senza `config.json` il programma funziona solo in locale.
 
-**Aggiornamenti.** All'avvio il programma legge `aggiornamenti\version.json` nella cartella condivisa; se c'è una versione più recente mostra un avviso discreto. Nessun aggiornamento automatico in v1: la distribuzione resta in mano al tecnico, che è il modo più semplice con PC gestiti.
+**Aggiornamenti.** All'avvio il programma legge `aggiornamenti\version.json` nella cartella del Drive condiviso; se c'è una versione più recente mostra un avviso discreto. Nessun aggiornamento automatico in v1: la distribuzione resta in mano al tecnico, che è il modo più semplice con PC gestiti.
 
 **Firma del codice.** Un eseguibile non firmato fa comparire l'avviso SmartScreen. Con installazione per macchina fatta dal tecnico il problema è minore; per le installazioni a casa conviene valutare un certificato (costo annuo) oppure istruzioni chiare per l'avviso.
 
@@ -682,7 +727,7 @@ La stampa è l'uscita principale (le storie si stampano e si leggono su carta), 
 **Privacy.**
 
 - Nessuna telemetria, nessuna connessione a Internet in esecuzione.
-- I documenti della biblioteca restano sul server della scuola.
+- I documenti della biblioteca stanno nel Drive condiviso dell'istituto (Google Workspace): il programma non vi accede da solo, lo fa Google Drive per computer con l'account del docente. Le regole sulla protezione dei dati sono quelle già in uso nell'istituto per quel Drive.
 - Le **copie personali** possono finire su portatili personali: storie con nomi o foto di studenti escono dalla scuola. Da segnalare al DPO; in v1 il programma mostra un promemoria quando si inserisce una foto come simbolo personale.
 - Il registro delle correzioni contiene solo forma, lemma, pittogramma scelto e due parole di contesto, **togliendo i nomi propri**; nessun testo completo.
 
@@ -694,25 +739,39 @@ Dodici milestone in ordine di dipendenza. Ognuna si chiude solo quando il criter
     - *Accettazione*: `cargo test` e `npm run build` verdi; l'app si apre con una finestra vuota.
 2. **M1 — Acquisizione dati.** Script che scaricano le parole chiave italiane e le immagini ARASAAC e Morph-it!, con verifica degli endpoint reali. Conversione immagini in WebP 500 px.
     - *Accettazione*: dati in `data/raw/` (fuori da git), rapporto con conteggi; elenco delle etichette Morph-it! distinte; mappatura reale delle categorie ARASAAC verificata su esempi.
-3. **M2 — Build del lessico.** `caa-lexicon-build` produce i file della sezione Strutture dati, con rapporto di copertura.
+3. **M2 — Build del lessico.** `caa-lexicon-build` produce i file della sezione Strutture dati, con rapporto di copertura (senza `mwe.bin` e `tagger.bin`, che arrivano con M6 e M5).
     - *Accettazione*: caricamento < 300 ms; tutte le etichette mappate; rapporto delle chiavi ARASAAC senza lemma.
 4. **M3 — Prototipo editor.** ProseMirror con simboli finti (un'immagine fissa per parola) e le due soluzioni di resa A e B.
-    - *Accettazione*: tutte le prove della sezione Editor superate da una delle due soluzioni, su un PC Windows della scuola.
-5. **M4 — Motore, fasi 1–3 e 8.** Normalizzazione, tokenizzazione, letture, scelta del pittogramma senza contesto (prima lettura).
-    - *Accettazione*: test dorati di tokenizzazione ed elisione verdi; ogni parola del lessico scolastico di base riceve un pittogramma.
+    - *Accettazione*: tutte le prove della sezione Editor superate da una delle due soluzioni, su un PC Windows della scuola. *Esito*: superata dalla soluzione A su un PC Windows personale (Edge/WebView2 157); la prova su un PC della scuola entra nel pilota (M12).
+5. **M4 — Motore, fasi 1–3 e 8.** Normalizzazione, tokenizzazione, letture (compresa la lettura da chiave ARASAAC per le parole sconosciute a Morph-it!), scelta del pittogramma senza contesto (prima lettura).
+    - *Accettazione*: test dorati di tokenizzazione ed elisione verdi; ogni parola del lessico scolastico di base riceve un pittogramma. *Esito* (`docs/RAPPORTO-M4.md`): 48 test dorati su 48; il lessico di base (`lexicon/lessico_base.tsv`, 516 parole piene, definito in M4) ha il 96,7% di copertura (97,7% sulle parole piene) e le 17 eccezioni, lacune di ARASAAC, sono elencate; `caa-eval` minimo (test dorati, copertura, velocità) anticipato a M4.
 6. **M5 — Disambiguazione.** Statistiche del tagger dal treebank, Viterbi, forward-backward, regole di contesto, confidenza.
-    - *Accettazione*: test dorati 1, 2, 9, 10, 17, 18, 19 verdi.
+    - *Accettazione*: test dorati 1, 2, 9, 10, 17, 18, 19 verdi. *Esito* (`docs/RAPPORTO-M5.md`): 7 su 7 (48 casi di analisi in `lexicon/golden/analisi.tsv`); categoria giusta 94,8% sul treebank di sviluppo e 94,9% sulla prova (78,0% con la scelta fissa di M4); i 3 casi che non passano sono in `analisi_limiti.tsv`.
 7. **M6 — Strutture verbali e multiparola.** Clitici, pronominali, tempi composti, perifrasi, trie delle multiparola, seconda passata.
-    - *Accettazione*: tutti i 20 test dorati verdi.
+    - *Accettazione*: tutti i 20 test dorati verdi. *Esito* (`docs/RAPPORTO-M6.md`): 20 su 20 in `lexicon/golden/strutture.tsv`; i casi 1, 2, 16, 17 e 18 sono scritti dopo aver controllato l'indice (ARASAAC ha i pittogrammi "aprire la porta", "portare a scuola", "avere fame", "salire le scale", "mettere il sale"); "c'era una volta" è in blocklist per il caso 9; tokenizzazione e analisi restano 48 su 48, copertura 96,7%.
 8. **M7 — Valutazione.** `caa-eval`, formato corpus, comando "Esporta come caso di test", primi 10 testi annotati.
-    - *Accettazione*: rapporto completo con metriche ed errori raggruppati per causa; prima taratura dei pesi.
+    - *Accettazione*: rapporto completo con metriche ed errori raggruppati per causa; prima taratura dei pesi. *Esito* (`docs/RAPPORTO-M7.md`, rivisto dopo la revisione indipendente): 26 testi annotati (20 di sviluppo, 6 di prova nuova scritta dopo la revisione), `caa-eval corpus` con le sei metriche e gli errori per causa; correzioni per 100 parole da 26,6 a **13,4 sulla prova** (al netto di due convenzioni grammaticali da 18,0 a 13,4; sullo sviluppo da 21,9 a 6,9, gonfiato dai file curati); pesi della specifica invariati. Il comando "Esporta come caso di test" nell'editor passa a M8; in M7 ci sono `caa-eval prepara` e `prepara-candidati`.
 9. **M8 — Integrazione.** Motore collegato all'editor via comandi Tauri, cache per paragrafo, menu alternative, ricerca, simboli personali, modificatori grafici, politica parole funzionali.
     - *Accettazione*: dal tasto al simbolo < 30 ms; correzione in 1 clic + 1 scelta; annulla/ripeti includono le scelte.
-10. **M9 — Archivio e biblioteca.** Formato `.caa`, documenti personali, biblioteca su cartella condivisa, Adatta/Pubblica/Aggiorna, lock, scritture atomiche, modalità offline, avviso cambio lessico.
-    - *Accettazione*: test con due PC sulla stessa cartella; interruzione di rete a metà salvataggio senza file corrotti.
+    - *Esito di M8a* (`docs/RAPPORTO-M8.md`): motore collegato all'editor (comandi Tauri, protocollo `picto://`, cache per paragrafo, politica parole funzionali, grandezze, parole dubbie). Provato a mano su Windows: tutto ok. Convenzione dei segni ◀ passato, ▶ futuro, + plurale accettata. Un simbolo la cui immagine manca nel pacchetto di prova resta un riquadro tratteggiato (limite del pacchetto, non del motore). Parte motore di M8b (alternative, scelte forzate, blocchi di senso) pronta; restano editor di M8b (menu, ricerca, Tab/F8) e M8c (simboli personali, unisci/dividi, politica personalizzata).
+    - *Esito di M8b* (`docs/RAPPORTO-M8.md`): correzione di un simbolo con **barra laterale fissa** (scelta dell'utente al posto del menu): clic sul simbolo, Alt+↓, F8 o contatore; fino a 8 alternative, "Nessun simbolo", "Solo testo", "Automatico", ricerca in cima, casella "usa per tutto il testo" (blocco di senso che sostituisce le scelte singole). Scelte come mark `pick` con annulla/ripeti; impostazione "Contorna simbolo e parola" (card). Provato a mano su Windows e rivisto da un revisore indipendente (6 difetti corretti). Divergenza da risolvere in M9: il blocco di senso oggi sta sul mark della parola scelta, non nel documento (`sense_locks` del manifest). Tab (fuori dal testo) non implementato: F8 e clic sul contatore.
+    - *Esito di M8c* (`docs/RAPPORTO-M8.md`; **chiusa il 3 dicembre 2026**: prove a mano su Windows fatte, giro di prova parte A): (1) politica «Personalizzato» con tabella per cinque categorie (articoli, clitici non riflessivi, «che», preposizioni, congiunzioni; «Completo» ed «Essenziale» sono due tabelle); (2) Unisci e Dividi/Riunisci parole (mark `group` merge/split; motore: `ForcedPick::MERGE`/`SPLIT`); (3) simboli personali (importa PNG/JPG, ritaglio quadrato, WebP salvato in `%APPDATA%\Editor CAA\simboli-personali`, id da 2^31, riuso e ricerca per etichetta). Fino a M9 politica, gruppi e scelte valgono nel documento aperto; i simboli personali restano nella cartella locale. Mancano: cancellazione di un simbolo salvato, raccolta della scuola, memoria delle correzioni fra documenti.
+    - *Esito di M9a* (`docs/RAPPORTO-M9.md`; **chiusa il 3 dicembre 2026**: prove a mano su Windows fatte): libreria `caa-doc` (file `.caa` con scrittura atomica e controlli di integrità), documenti personali in `Documenti\CAA` con salvataggio automatico solo locale, titolo, pannello Documenti, preferenze del documento, blocchi di senso (`sense_locks`) nei dati del documento, simboli personali che viaggiano nel file, documenti più nuovi in sola lettura, conflitto → documento nuovo, avviso del lessico nuovo (simboli vecchi finché non si decide), chiusura che salva prima di uscire. Rivisto da un revisore indipendente (rischio di perdita dati corretto). Restano M9b (biblioteca nel Drive) e M9c (memoria delle correzioni).
+    - *Esito di M9b-1* (`docs/RAPPORTO-M9.md`; **chiusa il 3 dicembre 2026**: prove a mano su Windows fatte, giro di prova parte B): libreria `caa-lib` (configurazione del tecnico e impostazioni utente, ricerca della cartella nei Drive condivisi, indice dei manifest, file incompleti, copie in conflitto, cache offline, copia da adattare); primo avvio col nome da mostrare; scheda Biblioteca con elenco, ricerca, filtri e Adatta; indicatore di raggiungibilità ogni 2 minuti. Restano M9b-2 (Pubblica, Aggiorna, Ritira, blocco, «Originale aggiornato», `version.json`) e M9c.
+    - *Esito di M9b-2* (`docs/RAPPORTO-M9.md`; **aperta**: Pubblica provata il 3 dicembre 2026; Aggiorna, Ritira, «originale aggiornato» e conflitto si provano nel pilota, giro di prova parte C): Pubblica (mai sopra un documento esistente), Aggiorna in biblioteca (solo l'autore, blocco indicativo di 2 ore, controllo della revisione → documento nuovo), Ritira in `archivio\\` (autore o amministratore), «Originale aggiornato» (apri l'originale in sola lettura al posto della copia, torna alla copia, ignora per revisione), avviso della versione nuova del programma da `aggiornamenti\\version.json`, scritture atomiche provate con interruzioni e con otto PC simulati. Resta M9c.
+    - *Esito di M9c-1* (`docs/RAPPORTO-M9.md`; **chiusa il 3 dicembre 2026**: prova a mano fatta): memoria del docente (livello 3: lemma e categoria, forma per le parole senza lemma) in `memoria.json` locale; casella «ricorda per sempre», elenco «Cosa ricordo» con Dimentica.
+    - *Esito di M9c-2* (`docs/RAPPORTO-M9.md`; **aperta**: condividere ed eliminare provati il 3 dicembre 2026; prendere un simbolo della scuola da un altro computer, ritirarlo e gli omonimi si provano nel pilota, parte C): simboli della scuola in `simboli\` (condividi, prendi con copia locale, ritira in archivio), cancellazione dei simboli locali, autore riconosciuto dal nome utente di Windows (`author_user` nel manifest, anche per documenti: chiude il problema degli omonimi). Resta M9c-3 (correzioni anonime).
+    - *Esito di M9c-3* (`docs/RAPPORTO-M9.md`; **chiusa il 3 dicembre 2026**: prova a mano fatta): registro anonimo delle correzioni (forma, contesto di una parola per lato, lemma, pittogramma scelto e proposto; senza nomi propri, numeri, parole sconosciute né simboli personali), interruttore e anteprima, «Invia correzioni» in `correzioni\\` del Drive con id casuale, `caa-eval correzioni`. M9 è completo nel codice; restano le prove a mano su Windows e la revisione indipendente.
+10. **M9 — Archivio e biblioteca.** Formato `.caa`, documenti personali, biblioteca nel Drive condiviso (cartella sincronizzata da Google Drive per computer), Adatta/Pubblica/Aggiorna, lock indicativo, scritture atomiche, file incompleti, cache offline, avviso cambio lessico.
+    - *Accettazione*: prova con due PC sulla stessa cartella del Drive condiviso; interruzione a metà salvataggio e file incompleti senza documenti corrotti.
 11. **M10 — Stampa ed esportazione.** Impaginazione, preset, piè di pagina di attribuzione, PDF.
     - *Accettazione*: stampa di prova di 3 storie sulle stampanti della scuola, nessuna parola separata dal suo simbolo.
-12. **M11 — Pilota.** MSI, `config.json`, installazione su 3–5 PC, prova con 3–5 docenti per due settimane.
+    - *Esito di M10* (`docs/RAPPORTO-M10.md`; **chiusa il 3 dicembre 2026**: prove a mano su Windows con stampante fatte): finestra Stampa (A4 verticale/orizzontale, margini, testo sopra/sotto, carattere, bordo, una frase per riga, maiuscolo, piè di pagina facoltativo), impostazioni salvate nel documento, piè di pagina con l'attribuzione su ogni pagina (riquadro del margine, Chromium 131+), schermata Informazioni. PDF con la stampante «Microsoft Print to PDF»; PNG tolto; PDF diretto rimandato. Verificato con PDF veri (Chromium 157): A4, attribuzione su ogni pagina, nessuna parola spezzata.
+12. **M11 — Miglioramento dell'interfaccia** (nuova, prima del pilota). Revisione dell'aspetto e dell'uso quotidiano con quello che le prove su Windows e la stampa hanno mostrato: gerarchia delle barre, barra laterale e pannelli, messaggi e avvisi, scorciatoie, accessibilità (contrasto, tastiera, dimensioni), testi in italiano semplice. Si decide il perimetro con le prove a mano fatte, non prima.
+    - *Esito di M11* (`docs/RAPPORTO-M11.md`, piano in `docs/PIANO-M11.md`): intestazione con «Stampa…» e menu «Altro», barra degli strumenti su una riga che si adatta, pannello laterale richiudibile con le schede Simbolo, Pagina (la stampa) e Memoria, finestre, conferme e notifiche uniche, scorciatoie (F1), dimensione dell'interfaccia, invito sul foglio vuoto, accessibilità (tastiera, contrasto, lettori di schermo). Foglio e stampa identici al pixel, motore e formato dei file non toccati. Rivisto da un revisore indipendente (difetti corretti). Restano le prove a mano su Windows (`docs/PROVE-M11.md`) e la prova con un docente nuovo. **Aperta**: manca la prova con una collega che non ha mai visto il programma (criterio di chiusura), nel pilota.
+    - *Accettazione*: le prove dell'editor restano verdi; un docente che non ha mai visto il programma scrive e stampa una storia senza aiuto.
+13. **M12 — Pilota.** Installazione su 3–5 PC (anche personali dei docenti, con un account Google in comune per Google Drive per computer; l'MSI e il `config.json` del tecnico restano per la scuola), prova con 3–5 docenti per due settimane.
+    - *Installer* (`docs/INSTALLER.md`): un solo file NSIS «solo per l'utente» con programma, lessico e tutti i pittogrammi dentro, costruito dall'azione «Installer completo» della CI; l'MSI per la scuola resta un'opzione.
     - *Accettazione*: metriche sul corpus misurate di nuovo; elenco dei problemi del pilota in ordine di priorità.
 
 **Regole di lavoro per Claude Code** (già riportate in `CLAUDE.md`):
@@ -725,12 +784,13 @@ Dodici milestone in ordine di dipendenza. Ognuna si chiude solo quando il criter
 
 ## Questioni aperte
 
-- [ ] **Treebank per le statistiche del tagger**: quale corpus italiano annotato usare e con quale licenza. Senza, il motore parte con le sole regole e i prior curati, e perde precisione sulle forme ambigue.
+- [x] **Treebank per le statistiche del tagger**: deciso in M5, **ISDT** (UD italiano, CC BY-NC-SA 3.0; MarkIT provato e scartato perché non migliora). `tagger.bin` eredita la licenza e l'attribuzione va nella schermata Informazioni. Vedi `docs/RAPPORTO-M5.md`.
 - [ ] **Segni di plurale, passato e futuro**: riprodurre esattamente la convenzione ARASAAC (da verificare su esempi scaricati) o adottare quella già in uso nella scuola.
 - [ ] **Politica predefinita delle parole funzionali**: "Completo" o "Essenziale" come default? Da decidere con il gruppo inclusione e, se possibile, con i logopedisti che seguono gli studenti.
 - [ ] **Dimensioni reali dei simboli** in stampa: da tarare con prove su carta.
-- [ ] **Cartella condivisa**: percorso, permessi (lettura per tutti, scrittura in `biblioteca\` per tutti i docenti), backup del server. Da concordare con il tecnico.
+- [ ] **Drive condiviso**: creare la cartella `CAA` (con `biblioteca`, `simboli`, `correzioni`, `archivio`, `aggiornamenti`) nel Drive condiviso dell'istituto; ruoli (docenti: Collaboratore; due o tre persone: Gestore dei contenuti); Google Drive per computer installato su ogni PC (modalità mirror per i file della cartella `CAA`) e sui portatili personali. Da concordare con il tecnico e con chi amministra Google Workspace.
 - [ ] **Corpus**: quali 20–40 testi, chi li annota, se esistono già versioni SymWriter da confrontare.
+- [x] **Etichette `WH` e `WH-CHE` di Morph-it!**: deciso in M5. Le etichette restano come sono (`WH` → avverbio, `WH-CHE` → congiunzione) e le letture mancanti si aggiungono in `forms_extra.tsv`: "che" anche pronome, "quando", "come", "perché", "qualora" anche congiunzioni.
 - [ ] **Nome del programma.**
 - [ ] **Firma del codice**: certificato sì o no.
 - [ ] **DPO**: informativa sull'uso di foto di studenti come simboli personali e sulle copie su dispositivi personali.

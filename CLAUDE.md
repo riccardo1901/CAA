@@ -9,7 +9,7 @@ Programma desktop (Tauri 2) per docenti: scrivono un testo italiano e vedono sop
 
 ## Come lavoriamo
 
-- Si procede **una milestone alla volta** (M0–M11, sezione "Piano di sviluppo" di `SPEC.md`).
+- Si procede **una milestone alla volta** (M0–M12, sezione "Piano di sviluppo" di `SPEC.md`).
 - Prima di scrivere codice per una milestone: rileggi la sezione pertinente di `SPEC.md`, proponi un piano e **aspetta l'approvazione**.
 - Una milestone è chiusa solo quando il suo criterio di accettazione è verificato e mostrato.
 - Se la specifica e il codice divergono, o la specifica è ambigua, **segnalalo** invece di scegliere da solo.
@@ -28,12 +28,13 @@ Programma desktop (Tauri 2) per docenti: scrivono un testo italiano e vedono sop
 
 - I dati grezzi (ARASAAC, Morph-it!, treebank) **non vanno mai in git**: solo gli script che li scaricano, in `data/raw/` (in `.gitignore`).
 - I file compilati restano **separati per licenza** (ARASAAC = CC BY-NC-SA, Morph-it! = CC BY-SA/LGPL): non fonderli in un unico file.
+- Il treebank (ISDT, CC BY-NC-SA 3.0) alimenta `treebank/tagger.bin`, file separato; attribuzione nella schermata Informazioni.
 - Attribuzione ARASAAC obbligatoria nella schermata Informazioni e nel piè di pagina di ogni stampa e PDF.
 - Il progetto è non commerciale: niente pubblicità, niente funzioni a pagamento.
 
 ## Comandi
 
-Struttura: `crates/` (motore, build del lessico, valutazione, archivio), `src-tauri/` (app), `ui/` (frontend Vite + TypeScript).
+Struttura: `crates/` (motore, build del lessico, valutazione, archivio), `src-tauri/` (app), `ui/` (frontend Vite + TypeScript), `scripts/` (scarico dei dati), `lexicon/overrides/` (correzioni curate in TSV, versionate), `corpus/` (testi e annotazioni di M7), `lexicon/golden/` (tokenizzazione, analisi, limiti noti) e `lexicon/lessico_base*.tsv` (casi e parole per misurare il motore), `docs/` (rapporti di milestone e idee).
 
 ```bash
 # Test Rust (motore, lessico, valutazione, archivio; esclude l'app Tauri)
@@ -47,18 +48,66 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm install
 npm run build
 
-# App in sviluppo (richiede Rust, Node e, su Windows, WebView2)
+# Prove automatiche dell'editor (Playwright + Chromium; M3). Prima volta fuori dal container:
+#   npx playwright install --with-deps chromium
+npx playwright test                  # resa A (quella scelta); in CI senza @perf
+npm run test:e2e:confronto           # resa A e B
+npx playwright test --grep @perf     # velocità (dipende dalla macchina)
+
+# M11 (interfaccia): il foglio e la stampa non devono cambiare di un pixel (tests/e2e/foglio.spec.ts; impronta dello
+# stile ovunque, immagini al pixel dove ci sono i riferimenti per la macchina). Rigenerare SOLO per un cambio voluto:
+CAA_FOGLIO_AGGIORNA=1 npx playwright test foglio
+CAA_SCHERMI_RAPPORTO=1 npx playwright test schermi   # matrice dei 19 schermi senza i «fallimenti attesi»
+CAA_ASPETTO=m11-0 npx playwright test aspetto        # schermate in aspetto/m11-0/ (fuori da git)
+node scripts/confronto-ui.mjs m10 m11-0              # pagina aspetto/confronto-m10-m11-0/index.html
+
+# App in sviluppo (richiede Rust, Node e, su Windows, WebView2). Cerca i dati in CAA_DATA, dati/ o data/build/
 npm run tauri dev
+cargo run --release -q -p caa-eval -- pacchetto /percorso/dati   # lessico + solo le immagini dei testi di prova (~30 MB)
 
 # App compilata senza installer (target/release/caa-app, su Windows caa-app.exe)
 npx tauri build --no-bundle
 
-# Valutazione del motore sul corpus (scheletro: la logica arriva in M7)
-cargo run -p caa-eval
+# Valutazione del motore (M4: test dorati, copertura delle parole di base, velocità; le metriche
+# sul corpus arrivano in M7). Servono i dati: prima si costruisce il lessico (vedi sotto).
+cargo run -q -p caa-eval -- dorati                       # test dorati di tokenizzazione
+cargo run -q -p caa-eval -- copertura                    # parole di base con pittogramma
+cargo run --release -q -p caa-eval -- velocita           # tempo per un paragrafo di ~100 parole
+cargo run -q -p caa-eval -- mostra "Metti il sale nell'acqua."   # cosa decide il motore
 
-# Build del lessico (scheletro: la logica arriva in M2)
-cargo run -p caa-lexicon-build
+# Disambiguazione (M5): serve data/build con treebank/tagger.bin (il treebank va scaricato prima)
+node scripts/fetch-treebank.mjs                          # ISDT e MarkIT in data/raw/treebank/ (fuori da git)
+cargo run --release -q -p caa-eval -- tagger             # categoria e lemma contro ISDT dev (--conllu FILE per test)
+cargo run --release -q -p caa-eval -- analisi            # test dorati di analisi (lexicon/golden/analisi.tsv)
+cargo run --release -q -p caa-eval -- tara               # taratura, ablazione, calibrazione (solo su dev)
+
+# Corpus (M7): 20 testi annotati in corpus/ (vedi corpus/LEGGIMI.md); sviluppo si usa per correggere, prova solo per misurare
+cargo run --release -q -p caa-eval -- corpus             # correzioni per 100 parole, metriche, errori per causa
+cargo run --release -q -p caa-eval -- corpus --gruppo prova
+cargo run --release -q -p caa-eval -- prepara corpus/testi/X.txt   # bozza TSV da correggere a mano
+cargo run --release -q -p caa-eval -- candidati sale     # pittogrammi dell'indice per una parola
+cargo run -q -p caa-eval -- correzioni /percorso/correzioni   # (M9c) registri anonimi dei docenti: scelte ricorrenti da portare nei file curati
+
+# Strutture (M6): clitici, tempi composti, pronominali, multiparola (serve data/build con arasaac/mwe.bin)
+cargo run --release -q -p caa-eval -- strutture          # i 20 test dorati di SPEC.md, parola per parola
+
+# Build del lessico: data/raw + lexicon/overrides -> data/build (fuori da git, ~15 s)
+cargo run --release -p caa-lexicon-build
+#   rapporto di copertura:  data/build/report/report.md
+#   chiavi senza lemma:     data/build/report/keys_without_lemma.tsv
+#   multiparola con parole sconosciute: data/build/report/multiword_unknown_words.tsv
+
+# Misura del caricamento del lessico (criterio di M2: < 300 ms)
+cargo run --release -p caa-store --example load_lexicon -- data/build
+
+# Acquisizione dati (M1): tutto finisce in data/raw/, fuori da git. Gli script sono riprendibili.
+node scripts/fetch-arasaac-keywords.mjs   # parole chiave italiane ARASAAC (api.arasaac.org)
+node scripts/fetch-morphit.mjs            # Morph-it! (usa curl) convertito in UTF-8
+node scripts/fetch-arasaac-images.mjs     # ~14.000 pittogrammi a 500 px in WebP (~20 min); --limit N per provare
+node scripts/report-m1.mjs                # rapporto con conteggi, etichette Morph-it!, categorie ARASAAC
 ```
+
+Nota per gli script di scarico: dentro il container cloud Node ha bisogno di `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`; sul PC normale non serve nulla. Il sito di Unibo (Morph-it!) rifiuta con 402 ogni User-Agent diverso da quello di curl, per questo `fetch-morphit.mjs` chiama `curl`.
 
 Su Linux, per compilare l'app servono le librerie di sistema elencate nel job `linux` di `.github/workflows/ci.yml`.
 

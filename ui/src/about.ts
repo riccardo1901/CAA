@@ -1,0 +1,46 @@
+// «Informazioni» (M10): crediti e licenze. L'attribuzione ARASAAC è obbligatoria (licenza CC BY-NC-SA); lo stesso vale per
+// i dati linguistici e per i caratteri inclusi nel programma.
+import { ATTRIBUTION } from "./print/print";
+import { finestra } from "./ui/dialog";
+
+declare const __APP_VERSION__: string;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+export const CREDITS: Array<[string, string]> = [
+  // La voce si chiama già «Pittogrammi»: il testo non lo ripete (K18). L'attribuzione stampata resta ATTRIBUTION, intera.
+  ["Pittogrammi", `${ATTRIBUTION.replace(/^Pittogrammi:\s*/, "")} I pittogrammi non si possono usare a scopo commerciale.`],
+  ["Lessico delle forme (Morph-it!)", "Morph-it!, Università di Bologna (Baroni e Zanchetta), licenza CC BY-SA 2.0 / LGPL."],
+  ["Disambiguazione (treebank ISDT)", "Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies, licenza CC BY-NC-SA 3.0."],
+  ["Caratteri", "Atkinson Hyperlegible (Braille Institute) e Lexend (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Hector Gomez, Superunion): licenza SIL Open Font License 1.1."],
+  ["Icone", "Lucide (lucide.dev, Lucide Icons and Contributors): licenza ISC."],
+  ["Uso", "Programma gratuito e non commerciale, senza pubblicità. Funziona senza collegamento a Internet: i documenti e le correzioni restano sul tuo computer finché non scegli di pubblicarli o inviarli."],
+];
+
+/** Apre la finestra; restituisce la funzione che la chiude. */
+export function openAbout(): () => void {
+  const overlay = el("div", "about-overlay");
+  const dialog = el("div", "about-dialog");
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-label", "Informazioni");
+  dialog.append(el("h2", "", "Editor CAA in simboli"));
+  dialog.append(el("p", "about-version", `Versione ${typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "di prova"}`));
+  const dl = el("dl");
+  for (const [k, v] of CREDITS) {
+    dl.append(el("dt", "", k), el("dd", "", v));
+  }
+  const close = el("button", "", "Chiudi");
+  close.type = "button";
+  dialog.append(dl, close);
+  overlay.append(dialog);
+  document.body.append(overlay);
+  // Comportamento unico delle finestre (M11-3): Tab dentro, Esc e clic fuori chiudono, il fuoco torna a chi l'ha aperta.
+  const finish = finestra({ overlay, box: dialog, fuoco: close });
+  close.addEventListener("click", finish);
+  return finish;
+}
