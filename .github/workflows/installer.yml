@@ -18,7 +18,7 @@ on:
     paths:
       - ".github/workflows/installer.yml"
       - "src-tauri/tauri.installer.conf.json"
-      - "src-tauri/tauri.macos.conf.json"
+      - "src-tauri/tauri.mac-bundle.conf.json"
       - "src-tauri/windows/**"
       - "docs/LICENZE-TERZE-PARTI.txt"
 
@@ -144,7 +144,7 @@ jobs:
           name: dati-caa
           path: data/build
       - name: Compila l'app e prepara il .dmg
-        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
       - name: Controlla il .dmg
         run: |
           set -euo pipefail

@@ -72,7 +72,7 @@ I tasti già funzionano con ⌘ (`metaKey` accettato ovunque). Va cambiata solo 
 
 ## Pacchetto e CI (agente C)
 
-- `src-tauri/tauri.macos.conf.json` (stile di `tauri.installer.conf.json`, passato con `--config`; non deve cambiare la build di Windows/Linux):
+- `src-tauri/tauri.mac-bundle.conf.json` (stile di `tauri.installer.conf.json`, passato con `--config`; non deve cambiare la build di Windows/Linux):
   `bundle.active: true`, `targets: ["app", "dmg"]`, icone con `icons/icon.icns`, stesse risorse
   (`../data/build/` → `dati/`, licenze), `macOS.minimumSystemVersion: "11.0"`, categoria Education.
 - Controllare come il Windows installer ottiene `data/build` in CI/release (cerca in `.github/workflows` e `docs/INSTALLER.md`) e replicare per Mac.
@@ -94,7 +94,7 @@ I tasti già funzionano con ⌘ (`metaKey` accettato ovunque). Va cambiata solo 
 | --- | --- | --- |
 | A — Rust | 1, 2, 3 + verifiche picto/menu | `src-tauri/src/*.rs`, `crates/caa-lib/src/*.rs` |
 | B — Interfaccia | 5 + verifica caratteri | `ui/src/**`, `tests/e2e/**` (solo nuovo file di test, es. `mac.spec.ts`) |
-| C — Pacchetto/CI/doc | pacchetto, CI, 4 (prove) | `src-tauri/tauri.macos.conf.json`, `.github/**`, `docs/**`, `SPEC.md`, `CLAUDE.md` |
+| C — Pacchetto/CI/doc | pacchetto, CI, 4 (prove) | `src-tauri/tauri.mac-bundle.conf.json`, `.github/**`, `docs/**`, `SPEC.md`, `CLAUDE.md` |
 
 ## Criteri di accettazione (verificati dalla revisione)
 

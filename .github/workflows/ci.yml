@@ -97,7 +97,7 @@ jobs:
           mkdir -p data/build
           echo "Segnaposto: pacchetto di prova senza lessico né pittogrammi." > data/build/LEGGIMI.txt
       - name: Compila l'app e prepara il .dmg (universal)
-        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
       - name: Pubblica il .dmg di prova
         uses: actions/upload-artifact@v6
         with:

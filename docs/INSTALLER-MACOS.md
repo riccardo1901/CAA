@@ -39,7 +39,7 @@ Stato: **in prova**. Non è nella specifica della versione 1 (vedi `docs/PIANO-M
 
 ## Per chi prepara il .dmg (tu)
 Il `.dmg` lo costruisce la CI, non il tuo computer:
-- **«Installer completo»** (`.github/workflows/installer.yml`): dopo il lavoro dei dati (lo stesso del Windows) parte «Installer — macOS», su un Mac di GitHub (`macos-latest`). Compila l'app **universal** (Intel + Apple Silicon) con `src-tauri/tauri.macos.conf.json`, controlla che il file pesi almeno 150 MB e lo pubblica come artifact **`editor-caa-installer-macos`**. La bozza di release su GitHub lo allega accanto all'installer Windows (con il suo SHA-256).
+- **«Installer completo»** (`.github/workflows/installer.yml`): dopo il lavoro dei dati (lo stesso del Windows) parte «Installer — macOS», su un Mac di GitHub (`macos-latest`). Compila l'app **universal** (Intel + Apple Silicon) con `src-tauri/tauri.mac-bundle.conf.json`, controlla che il file pesi almeno 150 MB e lo pubblica come artifact **`editor-caa-installer-macos`**. La bozza di release su GitHub lo allega accanto all'installer Windows (con il suo SHA-256).
 - Se il lavoro Mac fallisce, **la bozza esce lo stesso, solo con il Windows**, e la nota lo dice.
 - **«CI»** (`.github/workflows/ci.yml`), lavoro «macOS»: a ogni modifica prova `cargo test`, compila l'app universal e produce un `.dmg` **senza dati** (artifact `editor-caa-macos`): serve solo a vedere che l'app si compili per Mac; per provare davvero usa il `.dmg` completo. Non è obbligatorio per gli altri lavori.
 - Il numero di versione è lo stesso del Windows (`src-tauri/tauri.conf.json`).
@@ -48,7 +48,7 @@ Costruire sul proprio Mac (facoltativo; servono Rust, Node, gli strumenti da rig
 ```bash
 rustup target add x86_64-apple-darwin aarch64-apple-darwin
 npm install
-npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
 # il file è in target/universal-apple-darwin/release/bundle/dmg/
 ```
 

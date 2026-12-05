@@ -69,7 +69,7 @@ cargo run --release -q -p caa-eval -- pacchetto /percorso/dati   # lessico + sol
 npx tauri build --no-bundle
 
 # App per Mac (universal, .dmg non firmato; serve data/build; vedi docs/INSTALLER-MACOS.md). Su un Mac:
-npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
 
 # Valutazione del motore (M4: test dorati, copertura delle parole di base, velocità; le metriche
 # sul corpus arrivano in M7). Servono i dati: prima si costruisce il lessico (vedi sotto).
