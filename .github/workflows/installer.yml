@@ -7,6 +7,10 @@ name: Installer completo
 on:
   workflow_dispatch:
     inputs:
+      crea_bozza:
+        description: "Crea (o rifà) la bozza di release su GitHub con l'installer: non è pubblica finché non premi «Publish»"
+        type: boolean
+        default: true
       versione_dati:
         description: "Cambia questo numero per riscaricare i dati da ARASAAC, Morph-it! e UD invece di usare la copia in cache"
         default: "1"
@@ -114,3 +118,48 @@ jobs:
           retention-days: 90
           compression-level: 0
           if-no-files-found: error
+
+  bozza:
+    name: Release — bozza (visibile solo a te)
+    needs: installer
+    # Si crea quando lanci l'azione a mano (se la casella è accesa) e a ogni costruzione fatta da una modifica del flusso.
+    if: github.event_name == 'push' || inputs.crea_bozza
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scarica l'installer
+        uses: actions/download-artifact@v7
+        with:
+          name: editor-caa-installer
+          path: rilascio
+      - name: Crea la bozza di release
+        run: |
+          set -euo pipefail
+          VER=$(jq -r .version src-tauri/tauri.conf.json)
+          EXE=$(ls rilascio/*.exe | head -1)
+          NOME="Editor-CAA_${VER}_x64-setup.exe"
+          mv "$EXE" "rilascio/$NOME"
+          (cd rilascio && sha256sum "$NOME" > "$NOME.sha256")
+          HASH=$(cut -d' ' -f1 "rilascio/$NOME.sha256")
+          cat > note.md <<NOTE
+          Installer completo di Editor CAA $VER per Windows (programma, lessico e pittogrammi dentro).
+
+          - Si installa solo per l'utente, senza permessi di amministratore.
+          - Windows può mostrare «Windows ha protetto il PC» (il programma non è firmato): Ulteriori informazioni, poi Esegui comunque.
+          - Istruzioni: docs/INSTALLER.md. Collegare la biblioteca: docs/COLLEGARE-DRIVE.md.
+          - Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA. Uso non commerciale.
+
+          SHA-256: $HASH
+          Costruito dal commit ${GITHUB_SHA}.
+          NOTE
+          # Una sola bozza per versione: se c'è già (di una costruzione precedente) si rifà.
+          for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq ".[] | select(.draft and .name==\"Editor CAA $VER\") | .id"); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
+          done
+          gh release create "v$VER" "rilascio/$NOME" "rilascio/$NOME.sha256" --draft --target "$GITHUB_SHA" \
+            --title "Editor CAA $VER" --notes-file note.md
+          gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.draft and .name==\"Editor CAA $VER\") | {name, draft, assets: [.assets[].name]}"
