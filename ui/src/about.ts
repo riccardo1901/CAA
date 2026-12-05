@@ -15,10 +15,11 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 export const CREDITS: Array<[string, string]> = [
   // La voce si chiama già «Pittogrammi»: il testo non lo ripete (K18). L'attribuzione stampata resta ATTRIBUTION, intera.
   ["Pittogrammi", `${ATTRIBUTION.replace(/^Pittogrammi:\s*/, "")} I pittogrammi non si possono usare a scopo commerciale.`],
-  ["Lessico delle forme (Morph-it!)", "Morph-it!, Università di Bologna (Baroni e Zanchetta), licenza CC BY-SA 2.0 / LGPL."],
-  ["Disambiguazione (treebank ISDT)", "Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies, licenza CC BY-NC-SA 3.0."],
+  ["Lessico delle forme (Morph-it!)", "Morph-it! 0.4.8, Marco Baroni ed Eros Zanchetta: licenza CC BY-SA 2.0 oppure LGPL."],
+  ["Disambiguazione (treebank ISDT)", "Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies: Bosco, Lenci, Montemagni, Simi. Licenza CC BY-NC-SA 3.0. Da citare: Bosco, Montemagni, Simi (2013), «Converting Italian Treebanks: Towards an Italian Stanford Dependency Treebank», 7th Linguistic Annotation Workshop, ACL."],
   ["Caratteri", "Atkinson Hyperlegible (Braille Institute) e Lexend (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Hector Gomez, Superunion): licenza SIL Open Font License 1.1."],
   ["Icone", "Lucide (lucide.dev, Lucide Icons and Contributors): licenza ISC."],
+  ["Programma", "Il codice è MIT OR Apache-2.0. Dati e pittogrammi hanno licenze proprie, non commerciali: i testi completi sono nella cartella del programma (LICENZE.txt e cartella «licenze»)."],
   ["Uso", "Programma gratuito e non commerciale, senza pubblicità. Funziona senza collegamento a Internet: i documenti e le correzioni restano sul tuo computer finché non scegli di pubblicarli o inviarli."],
 ];
 
