@@ -2,6 +2,8 @@
 // dell'editor è lo stesso che si stampa (le regole `@media print` stanno in css/sheet.css). L'attribuzione ARASAAC nel
 // piè di pagina c'è sempre e non dipende da nessuna impostazione.
 import type { PrintPrefs } from "../docs/prefs";
+import { invoke } from "@tauri-apps/api/core";
+import { èMac } from "../ui/piattaforma";
 
 export const ATTRIBUTION =
   "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
@@ -87,5 +89,10 @@ function ensureFlowAttribution(): void {
 
 /** Stampa: si apre il dialogo di sistema. (Gli a capo di «una frase per riga» ci sono già nella pagina e si vedono solo in stampa.) */
 export function printNow(): void {
+  // Mac: la webview (WKWebView) ignora window.print(); si usa la stampa nativa di Tauri, e solo se manca si ripiega.
+  if (èMac()) {
+    invoke("stampa_nativa").catch(() => window.print());
+    return;
+  }
   window.print();
 }

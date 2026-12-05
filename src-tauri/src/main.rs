@@ -154,6 +154,12 @@ struct EngineInfo {
     lexicon: String,
 }
 
+/// Stampa su macOS: `window.print()` nella webview del Mac (WKWebView) non apre il dialogo; `Webview::print` sì.
+#[tauri::command]
+fn stampa_nativa(webview: tauri::WebviewWindow) -> Result<(), String> {
+    webview.print().map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn engine_info(state: State<'_, Arc<Backend>>) -> EngineInfo {
     EngineInfo {
@@ -689,6 +695,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            stampa_nativa,
             engine_info,
             symbolize,
             alternatives,

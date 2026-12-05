@@ -45,3 +45,40 @@ test("fuori da Mac resta tutto «Ctrl» e aria-keyshortcuts usa Control", async 
   await page.keyboard.press("F1");
   await expect(page.getByRole("dialog", { name: "Scorciatoie da tastiera" }).locator("kbd", { hasText: "Ctrl" }).first()).toBeVisible();
 });
+
+// Stampa su Mac: `window.print()` nella webview del Mac (WKWebView, dentro Tauri) non apre nulla; si usa il comando
+// nativo `stampa_nativa` (Webview::print di Tauri). Fuori da Mac resta `window.print()`.
+const spiaStampa = (page: Page) =>
+  page.addInitScript(() => {
+    const w = window as unknown as { __chiamate: string[]; __TAURI_INTERNALS__?: unknown };
+    w.__chiamate = [];
+    window.print = () => void w.__chiamate.push("window.print");
+    const vero = w.__TAURI_INTERNALS__ as { invoke?: (c: string, ...r: unknown[]) => Promise<unknown> } | undefined;
+    w.__TAURI_INTERNALS__ = {
+      ...(vero ?? {}),
+      invoke: async (cmd: string, ...resto: unknown[]) => {
+        if (cmd === "stampa_nativa") {
+          w.__chiamate.push("stampa_nativa");
+          return null;
+        }
+        return vero?.invoke ? vero.invoke(cmd, ...resto) : null;
+      },
+    };
+  });
+
+test("su Mac «Stampa» usa il comando nativo e non window.print", async ({ page }) => {
+  await comeMac(page);
+  await spiaStampa(page);
+  await apriCompleto(page);
+  await page.keyboard.press("Meta+p");
+  await page.getByRole("button", { name: "Stampa…" }).last().click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __chiamate: string[] }).__chiamate)).toEqual(["stampa_nativa"]);
+});
+
+test("fuori da Mac «Stampa» resta window.print", async ({ page }) => {
+  await spiaStampa(page);
+  await apriCompleto(page);
+  await page.keyboard.press("Control+p");
+  await page.getByRole("button", { name: "Stampa…" }).last().click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __chiamate: string[] }).__chiamate)).toEqual(["window.print"]);
+});
