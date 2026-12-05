@@ -1,41 +1,79 @@
 EDITOR CAA IN SIMBOLI: CREDITI E LICENZE
 =========================================
 
-Il programma è gratuito e non commerciale. Contiene dati e caratteri di terzi, ciascuno con la sua licenza.
-Le licenze restano separate per file: non vanno fuse. Queste attribuzioni sono anche nella schermata
-«Informazioni» del programma e, per ARASAAC, nel piè di pagina di ogni stampa e PDF.
+Il programma è gratuito e non commerciale. Contiene dati, caratteri, icone e librerie di terzi, ciascuno con la sua licenza.
+Le licenze restano separate per file: i dati con licenze diverse non si fondono in un unico file. Queste attribuzioni sono
+anche nella schermata «Informazioni» del programma e, per ARASAAC, nel piè di pagina di ogni stampa e PDF.
+I testi delle licenze sono nella cartella «licenze» accanto al programma e nei file LICENSE-MIT.txt e LICENSE-APACHE.txt.
 
-PITTOGRAMMI (cartella dati\arasaac)
------------------------------------
-Pittogrammi: Sergio Palao per ARASAAC (https://arasaac.org), proprietà del Governo d'Aragona.
-Licenza: Creative Commons BY-NC-SA 4.0 (attribuzione, solo uso non commerciale, condividi allo stesso modo).
+
+1. PROGRAMMA
+------------
+Il codice di Editor CAA è dichiarato «MIT OR Apache-2.0» (a scelta di chi lo riusa): vedi LICENSE-MIT.txt e LICENSE-APACHE.txt.
+Copyright (c) 2026 Gli autori di Editor CAA.
+
+La licenza del codice riguarda solo il codice. I dati qui sotto (pittogrammi, lessico, statistiche) hanno licenze proprie, più
+restrittive: l'installer completo, che li contiene, si può usare e condividere solo per scopi non commerciali (vedi sotto).
+
+
+2. PITTOGRAMMI (cartella dati\arasaac)
+--------------------------------------
+Pittogrammi: Sergio Palao per ARASAAC (https://arasaac.org), proprietà del Governo d'Aragona (Gobierno de Aragón, Spagna).
+Licenza: Creative Commons Attribuzione - Non commerciale - Condividi allo stesso modo (CC BY-NC-SA, versione 4.0).
 https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it
-I pittogrammi non si possono usare a scopo commerciale.
+- Va sempre citata la fonte (ARASAAC, Sergio Palao, Governo d'Aragona): lo fa il piè di pagina di ogni stampa e PDF.
+- Non si possono usare a scopo commerciale.
+- Le elaborazioni (per esempio i segni di plurale, passato e futuro sovrapposti, i ritagli) restano sotto la stessa licenza.
 
-LESSICO DELLE FORME (cartella dati\morphit)
--------------------------------------------
-Morph-it!, di Marco Baroni e Eros Zanchetta, Università di Bologna.
-Licenza: Creative Commons BY-SA 2.0 e LGPL (testo della LGPL nel file lgpl.txt del pacchetto dati, se presente).
-https://docs.sslmit.unibo.it/doku.php?id=resources:morph-it
 
-DISAMBIGUAZIONE (cartella dati\treebank)
-----------------------------------------
-Statistiche ricavate dall'Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies, versione r2.17.
-Licenza: Creative Commons BY-NC-SA 3.0.
-https://universaldependencies.org/treebanks/it_isdt/
+3. LESSICO DELLE FORME (cartella dati\morphit)
+----------------------------------------------
+Morph-it!, versione 0.4.8, di Marco Baroni ed Eros Zanchetta (2004-2009). http://sslmit.unibo.it/morphit
+Licenza doppia a scelta: Creative Commons Attribuzione - Condividi allo stesso modo 2.0 (CC BY-SA 2.0) oppure GNU Lesser General
+Public License (LGPL). Testo dell'avviso di licenza: licenze\Morph-it-licenza.txt.
+I file in dati\morphit sono costruiti a partire da Morph-it!: restano sotto la stessa licenza (CC BY-SA 2.0 / LGPL).
 
-CARATTERI
----------
-Atkinson Hyperlegible (Braille Institute) e Lexend (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco,
-Hector Gomez, Superunion): SIL Open Font License 1.1 (https://openfontlicense.org).
 
-PROGRAMMA
----------
-Il codice di Editor CAA è dichiarato MIT OR Apache-2.0. Il programma usa librerie libere (Tauri, ProseMirror,
-Rust e relative dipendenze) con le loro licenze.
+4. STATISTICHE DI DISAMBIGUAZIONE (file dati\treebank\tagger.bin)
+-----------------------------------------------------------------
+Costruite dall'Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies, versione r2.17.
+Autori: Cristina Bosco (Università di Torino), Alessandro Lenci (Università di Pisa), Simonetta Montemagni (ILC-CNR, Pisa),
+Maria Simi (Università di Pisa). https://universaldependencies.org/treebanks/it_isdt/ e http://medialab.di.unipi.it/wiki/ISDT/
+Licenza: Creative Commons Attribuzione - Non commerciale - Condividi allo stesso modo 3.0 (CC BY-NC-SA 3.0). Testo: licenze\ISDT-LICENSE.txt.
+Da citare: Cristina Bosco, Simonetta Montemagni, Maria Simi, «Converting Italian Treebanks: Towards an Italian Stanford Dependency
+Treebank», 7th Linguistic Annotation Workshop & Interoperability with Discourse, ACL, Sofia, agosto 2013.
+Attenzione: la licenza originale dice che i dati sono rilasciati «for research purposes only». Il programma ne usa soltanto
+statistiche aggregate (frequenze), senza i testi, per uno scopo educativo e non commerciale.
 
-PRIVACY
--------
-Il programma non si collega a Internet. I documenti restano sul computer; la biblioteca usa la cartella di
-Google Drive per computer (la sincronizza Google, non il programma). Le correzioni anonime partono solo se
-l'utente preme «Invia». Non usare foto di alunni come simboli senza l'autorizzazione della scuola.
+
+5. CARATTERI (inclusi nel programma)
+------------------------------------
+Atkinson Hyperlegible, Copyright 2020 Braille Institute of America, Inc.
+Lexend, Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend).
+Licenza: SIL Open Font License 1.1 (https://openfontlicense.org). Testi: licenze\OFL-Atkinson-Hyperlegible.txt e licenze\OFL-Lexend.txt.
+
+
+6. ICONE
+--------
+Disegni del set Lucide (https://lucide.dev), versione 1.80.0, ridotti a quelle usate dal programma.
+ISC License. Copyright (c) Lucide Icons and Contributors.
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
+provided that the above copyright notice and this permission notice appear in all copies.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+7. LIBRERIE
+-----------
+Il programma usa librerie libere (Tauri, ProseMirror, Rust e relative dipendenze). Elenco e licenze: LICENZE-DIPENDENZE.txt.
+Nessuna è sotto GPL o AGPL; cinque sono sotto MPL-2.0 (licenza a livello di file, codice non modificato).
+Su Windows il programma usa il motore di Microsoft Edge (WebView2), installato dal sistema.
+
+
+8. PRIVACY
+----------
+Il programma non si collega a Internet. I documenti restano sul computer; la biblioteca usa la cartella di Google Drive per
+computer (la sincronizza Google, non il programma). Le correzioni anonime partono solo se l'utente preme «Invia».
+Non usare foto di alunni come simboli personali senza l'autorizzazione della scuola.
