@@ -71,3 +71,36 @@ jobs:
           name: editor-caa-windows
           path: target/release/caa-app.exe
           if-no-files-found: error
+
+  # Prova di compilazione per Mac (universal: Intel + Apple Silicon). Non è obbligatoria e non blocca gli altri lavori.
+  # Qui i dati (lessico e pittogrammi) NON ci sono: il pacchetto .dmg contiene una cartella dati segnaposto, serve solo
+  # a verificare che l'app si compili e si impacchetti. Il .dmg completo lo costruisce «Installer completo» (installer.yml).
+  macos:
+    name: macOS — test, build universal (senza dati)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: cargo test --workspace
+      - run: npm install
+      - run: npm run build
+      - name: Cartella dati segnaposto (i dati veri non stanno in git)
+        run: |
+          mkdir -p data/build
+          echo "Segnaposto: pacchetto di prova senza lessico né pittogrammi." > data/build/LEGGIMI.txt
+      - name: Compila l'app e prepara il .dmg (universal)
+        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.macos.conf.json
+      - name: Pubblica il .dmg di prova
+        uses: actions/upload-artifact@v6
+        with:
+          name: editor-caa-macos
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

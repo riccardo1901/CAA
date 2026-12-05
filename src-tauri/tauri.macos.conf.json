@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns"
+    ],
+    "category": "Education",
+    "shortDescription": "Editor CAA in simboli",
+    "longDescription": "Scrivi un testo italiano e vedi sopra ogni parola il pittogramma ARASAAC giusto, pronto da stampare.",
+    "resources": {
+      "../data/build/": "dati/",
+      "../docs/LICENZE-TERZE-PARTI.txt": "LICENZE.txt"
+    },
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    }
+  }
+}
