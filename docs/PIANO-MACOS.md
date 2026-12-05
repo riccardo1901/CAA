@@ -9,8 +9,10 @@ Le prove su Mac vere le fa l'utente a mano; qui si prepara il codice, il pacchet
 - Nessuna firma Apple per ora: documentare «clic destro → Apri» al primo avvio.
 - Stampa: all'inizio si lasciava `window.print()`. **Aggiornamento dopo la prima prova a mano**: su Mac non apriva nessun dialogo, quindi «Stampa…» usa
   il comando nativo di Tauri (`stampa_nativa`, `Webview::print`); altrove resta `window.print()`.
-- Attribuzione ARASAAC su Mac: WebKit non scrive il piè di pagina nel margine; l'attribuzione sta in un piè di tabella (`<tfoot>`) che la stampa ripete
-  su ogni pagina (solo su Mac: la struttura del foglio non cambia altrove). Il numero di pagina su Mac non si può stampare.
+- Attribuzione ARASAAC su Mac: WebKit non scrive il piè di pagina nel margine e non ripete `thead`, `tfoot` né `position: fixed` (la prova su un Mac vero
+  ha mostrato il `tfoot` solo in coda; bug WebKit 17205). Quindi su Mac, solo quando si stampa, il programma **fa le pagine** (`ui/src/print/pagineMac.ts`):
+  misura le righe, le distribuisce in pagine di altezza fissa (finestre ritagliate su una copia del testo) e mette il piè su ognuna, con numero di pagina.
+  Windows e Linux non cambiano.
 - ⌘Q: menu proprio per Mac (`menu_mac` in `main.rs`) con «Esci» che chiude la finestra, così passa dal salvataggio.
 - Regole di CLAUDE.md valide: test prima della correzione, `caa-engine` intoccato, il foglio/stampa non cambia di un pixel
   (`tests/e2e/foglio.spec.ts`), nessuna rigenerazione dei riferimenti del foglio, niente dati grezzi in git.

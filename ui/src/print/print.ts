@@ -4,6 +4,7 @@
 import type { PrintPrefs } from "../docs/prefs";
 import { invoke } from "@tauri-apps/api/core";
 import { èMac } from "../ui/piattaforma";
+import { preparaPagineMac } from "./pagineMac";
 
 export const ATTRIBUTION =
   "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
@@ -43,8 +44,8 @@ export function pageRule(p: PrintPrefs, meta: PrintMeta = { title: "", author: "
   if (f.meta) first.push(cssString(f.meta));
   if (f.pageNumber) first.push(cssString(f.meta ? " · pag. " : "pag. "), "counter(page)");
   const content = (first.length ? [...first, CSS_NEWLINE] : []).concat(cssString(f.attribution)).join(" ");
-  // Senza piè di pagina nel margine (WebKit, sul Mac) niente riquadro del margine: il piè di pagina è il piè della tabella
-  // del foglio (sheet.css, `.p-mac`), nel flusso, e lascia da solo lo spazio: il margine sotto resta quello scelto.
+  // Senza piè di pagina nel margine (WebKit, sul Mac) niente riquadro del margine: le pagine con il loro piè le fa il
+  // programma (pagineMac.ts) e il margine sotto resta quello scelto.
   if (!pieNelMargine) return `@page { size: A4 ${p.orientation}; margin: ${m}mm; }`;
   return (
     `@page { size: A4 ${p.orientation}; margin: ${m}mm ${m}mm ${m + FOOTER_MM}mm ${m}mm; ` +
@@ -70,11 +71,12 @@ export function applyPrintPrefs(p: PrintPrefs, meta: PrintMeta): void {
   root.style.setProperty("--p-margin", `${p.margin}mm`);
   // Motore vecchio: l'attribuzione va in fondo al testo (altrimenti non comparirebbe).
   const noFooter = !footerSupported();
-  // Mac (WebKit): l'attribuzione sta in un piè di tabella che si ripete su ogni pagina (sheet.css); altrove, in fondo al testo.
+  // Mac (WebKit): le pagine le fa il programma, con il piè su ognuna (pagineMac.ts, solo quando si stampa); se non riescono,
+  // come negli altri motori vecchi l'attribuzione va in fondo al testo.
   const mac = èMac();
   root.classList.toggle("p-nofooter", noFooter);
   root.classList.toggle("p-mac", mac);
-  if (noFooter) syncFlowAttribution(p, meta, mac);
+  if (noFooter) ensureFlowAttribution();
   pageStyle.textContent = pageRule(p, meta, !(noFooter && mac));
 }
 
@@ -83,43 +85,35 @@ export function footerSupported(): boolean {
   return typeof (window as unknown as { CSSMarginRule?: unknown }).CSSMarginRule !== "undefined";
 }
 
-/** L'attribuzione fuori dal margine: serve solo se il motore non scrive il piè di pagina nel margine (si vede solo in
- *  stampa). Su Mac sta in un piè di tabella e si ripete su ogni pagina, con titolo e autore se richiesti (il numero di
- *  pagina no: lo sa scrivere solo il margine); altrove è una riga in fondo al testo. */
-function syncFlowAttribution(p: PrintPrefs, meta: PrintMeta, mac: boolean): void {
-  const sheet = document.querySelector<HTMLElement>(".sheet");
-  if (!sheet) return;
-  let d = sheet.querySelector<HTMLElement>(".print-attr-flow");
-  if (!d) {
-    d = document.createElement("div");
-    d.className = "print-attr-flow";
-    (sheet.querySelector<HTMLElement>(".pa-fc") ?? sheet).append(d);
-  }
-  const f = footerLines(p, meta);
-  const righe = mac && f.meta ? [f.meta, f.attribution] : [f.attribution];
-  if (!mac) {
-    d.textContent = f.attribution;
-    return;
-  }
-  const dentro = document.createElement("div");
-  dentro.className = "pa-in";
-  for (const r of righe) {
-    const riga = document.createElement("div");
-    riga.textContent = r;
-    dentro.append(riga);
-  }
-  d.replaceChildren(dentro);
+/** L'attribuzione in fondo al testo: serve solo se il motore non scrive il piè di pagina nel margine (si vede solo in stampa). */
+function ensureFlowAttribution(): void {
+  const sheet = document.querySelector(".sheet");
+  if (!sheet || sheet.querySelector(".print-attr-flow")) return;
+  const d = document.createElement("div");
+  d.className = "print-attr-flow";
+  d.textContent = ATTRIBUTION;
+  sheet.append(d);
 }
 
 /** Stampa: si apre il dialogo di sistema. (Gli a capo di «una frase per riga» ci sono già nella pagina e si vedono solo in stampa.) */
 let stampaMacInCorso = false;
-export function printNow(): void {
+export function printNow(p?: PrintPrefs, meta: PrintMeta = { title: "", author: "" }): void {
   // Mac: la webview (WKWebView) ignora window.print(); si usa la stampa nativa di Tauri, e solo se fallisce si ripiega.
   // Il dialogo si apre in modo asincrono: un secondo clic (o Invio) subito dopo non ne accoda un altro.
   if (èMac()) {
     if (stampaMacInCorso) return;
     stampaMacInCorso = true;
     setTimeout(() => (stampaMacInCorso = false), 1500);
+    // WebKit non scrive il piè di pagina nel margine: le pagine, con l'attribuzione su ognuna, le fa il programma.
+    if (p && !footerSupported()) {
+      const f = footerLines(p, meta);
+      const prima = [f.meta, f.pageNumber ? (f.meta ? " · pag. {p}" : "pag. {p}") : ""].join("");
+      preparaPagineMac({
+        orizzontale: p.orientation === "landscape",
+        margineMm: p.margin,
+        piede: [...(prima ? [prima] : []), f.attribution],
+      });
+    }
     invoke("stampa_nativa").catch(() => window.print());
     return;
   }

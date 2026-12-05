@@ -1,5 +1,4 @@
 // Collegamento fra editor, pannello e interfaccia di prova (`window.caaProto`, usata dai test).
-import { èMac } from "./ui/piattaforma";
 import { TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 import { benchmark, checkSymbolHits, checkWrap } from "./checks";
@@ -236,23 +235,6 @@ export function startApp(mount: HTMLElement): void {
   wrap.className = "sheet-wrap";
   const sheet = document.createElement("div");
   sheet.className = "sheet";
-  // Solo su Mac (dove la stampa non sa scrivere il piè di pagina nel margine) il testo sta nell'unica cella di una tabella con
-  // un piè (tfoot): a schermo sono blocchi normali, in stampa la tabella diventa vera e il piè con l'attribuzione ARASAAC si
-  // ripete su ogni pagina (sheet.css, print.ts). Altrove la struttura del foglio resta quella di sempre.
-  let montaggio: HTMLElement = sheet;
-  if (èMac()) {
-    const tabella = document.createElement("table");
-    tabella.className = "pa-t";
-    tabella.setAttribute("role", "presentation");
-    const corpo = tabella.createTBody();
-    corpo.className = "pa-b";
-    montaggio = corpo.insertRow().insertCell();
-    montaggio.className = "pa-c";
-    const piede = tabella.createTFoot();
-    piede.className = "pa-f";
-    piede.insertRow().insertCell().className = "pa-fc";
-    sheet.appendChild(tabella);
-  }
   wrap.appendChild(sheet);
   layout.appendChild(wrap);
   root.appendChild(layout);
@@ -269,7 +251,7 @@ export function startApp(mount: HTMLElement): void {
     }
   });
   const real = inTauri();
-  view = createEditor(montaggio, real ? emptyDoc() : sampleDoc(1), real ? "off" : "A");
+  view = createEditor(sheet, real ? emptyDoc() : sampleDoc(1), real ? "off" : "A");
   layoutEl = layout;
   panelEl = createPanel(view, applySize, () => size);
   panelEl.hidden = real;

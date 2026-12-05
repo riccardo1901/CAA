@@ -30,16 +30,16 @@
 /* Anche il modo di misurare le scatole è del foglio (prima veniva dalla regola * dell'interfaccia). */
 .sheet, .sheet * { box-sizing: border-box; }
 
-.ProseMirror {
+.ProseMirror, .pp-copy {
   outline: none;
   font-size: var(--txt);
   line-height: 1.25;
   white-space: pre-wrap;
   word-wrap: break-word;
 }
-.ProseMirror h1 { font-size: 1.6em; margin: 0.4em 0; }
-.ProseMirror h2 { font-size: 1.3em; margin: 0.4em 0; }
-.ProseMirror p { margin: 0.5em 0; }
+.ProseMirror h1, .pp-copy h1 { font-size: 1.6em; margin: 0.4em 0; }
+.ProseMirror h2, .pp-copy h2 { font-size: 1.3em; margin: 0.4em 0; }
+.ProseMirror p, .pp-copy p { margin: 0.5em 0; }
 
 /* Resa A: ogni parola è un blocco in linea con il simbolo come ::before. */
 .w {
@@ -185,9 +185,9 @@
 .cards .w.red:not(.wc):not(.txt)::before { top: calc(var(--sym) * 0.4 + 3px); }
 
 /* ---- Stampa (M10) ---- */
-.pf-atkinson .ProseMirror { font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif; }
-.pf-lexend .ProseMirror { font-family: "Lexend", "Segoe UI", sans-serif; }
-.p-upper .ProseMirror { text-transform: uppercase; }
+.pf-atkinson .ProseMirror, .pf-atkinson .pp-copy { font-family: "Atkinson Hyperlegible", "Segoe UI", sans-serif; }
+.pf-lexend .ProseMirror, .pf-lexend .pp-copy { font-family: "Lexend", "Segoe UI", sans-serif; }
+.p-upper .ProseMirror, .p-upper .pp-copy { text-transform: uppercase; }
 /* Testo sopra il simbolo: il simbolo scende sotto la parola. */
 .p-above .w:not(.wc):not(.txt) { padding-top: 0; padding-bottom: calc(var(--sym) + 4px); }
 .p-above .w:not(.wc):not(.txt)::before { top: auto; bottom: 0; }
@@ -199,10 +199,14 @@
 .snl { display: none; }
 /* A schermo il testo scorre; gli a capo di «una frase per riga» si vedono solo nella stampa. */
 .print-attr-flow { display: none; }
-/* La tabella del foglio (app.ts) a schermo è invisibile: blocchi senza margini; il piè sta nascosto. */
-.pa-t, .pa-t > tbody, .pa-t > tbody > tr, .pa-t > tbody > tr > td { display: block; padding: 0; margin: 0; border: 0; }
-.pa-f, .pa-f > tr, .pa-f > tr > td { display: block; padding: 0; margin: 0; border: 0; }
-.pa-f { display: none; }
+/* Le pagine fatte per la stampa su Mac (print/pagineMac.ts): a schermo non si vedono mai; durante la misura sì, ma invisibili. */
+.pp-pages { display: none; }
+.pp-misura .pp-pages { display: block; position: absolute; left: 0; top: 0; visibility: hidden; }
+.pp-misura.p-oneper .snl { display: inline; }
+.pp-page { position: relative; overflow: hidden; background: #fff; }
+.pp-clip { position: relative; overflow: hidden; }
+.pp-copy { position: absolute; left: 0; }
+.pp-foot { position: absolute; left: 0; bottom: 0; text-align: center; font: 7.5pt "Segoe UI", system-ui, sans-serif; color: #666; }
 .p-landscape .sheet { width: 1123px; } /* A4 orizzontale a 96 dpi */
 
 /* Il piè di pagina della stampa (attribuzione ARASAAC, titolo, autore, pagina) sta nel margine della pagina: lo
@@ -229,7 +233,7 @@
   .app, .app .layout, .layout, .sheet-wrap { display: block; height: auto; min-height: 0; overflow: visible; padding: 0; margin: 0; background: #fff; }
   .app > :not(.layout), .layout > :not(.sheet-wrap), .panel { display: none !important; }
   .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; background: #fff; }
-  .ProseMirror { color: #000; }
+  .ProseMirror, .pp-copy { color: #000; }
   /* Quello che serve solo a chi scrive non si stampa. */
   .w.ph::before { border: none; }
   .w.dbt { text-decoration: none; }
@@ -237,16 +241,14 @@
   .w.dbt { background: none; border-bottom: 0; font-size: inherit; }
   .p-oneper .snl { display: inline; }
   .p-nofooter .print-attr-flow { display: block; margin-top: 8mm; font-size: 7.5pt; color: #666; text-align: center; }
-  /* Mac (WebKit non scrive il piè di pagina nel margine): la tabella del foglio diventa vera e il suo piè, con
-     l'attribuzione, si ripete su ogni pagina e lascia da solo lo spazio. Solo in stampa e solo con `.p-mac`. */
-  .p-nofooter .pa-f { display: block; } /* motore vecchio fuori da Mac: la riga in fondo al testo, come prima */
-  .p-nofooter.p-mac .pa-t { display: table; width: 100%; border-collapse: collapse; }
-  .p-nofooter.p-mac .pa-b { display: table-row-group; }
-  .p-nofooter.p-mac .pa-f { display: table-footer-group; }
-  .p-nofooter.p-mac .pa-t tr { display: table-row; }
-  .p-nofooter.p-mac .pa-t td { display: table-cell; }
-  .p-nofooter.p-mac .print-attr-flow { margin: 0; }
-  .p-nofooter.p-mac .print-attr-flow .pa-in { padding-top: 4mm; font: 7.5pt "Segoe UI", system-ui, sans-serif; color: #666; text-align: center; }
+  /* Mac (WebKit non scrive il piè di pagina nel margine e non ripete nulla su ogni pagina): le pagine le fa il programma
+     (print/pagineMac.ts, solo quando si stampa), ognuna con il suo piè. Se non riescono, `.pp-ready` non c'è e resta la
+     riga in fondo al testo. */
+  .p-nofooter.p-mac.pp-ready .ProseMirror:not(.pp-copy) { display: none; }
+  .p-nofooter.p-mac.pp-ready .pp-pages { display: block; }
+  .p-nofooter.p-mac.pp-ready .print-attr-flow { display: none; }
+  .pp-page { break-after: page; page-break-after: always; break-inside: avoid; page-break-inside: avoid; }
+  .pp-page:last-child { break-after: auto; page-break-after: auto; }
   .cur { background: none; box-shadow: none; }
   /* Simbolo e parola non si separano mai tra righe o pagine. */
   .w { break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

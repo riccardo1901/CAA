@@ -436,7 +436,7 @@ export function createBars(
     setRiquadro: setCards,
     print: () => {
       applyPrintPrefs(printPrefs, printMeta());
-      printNow();
+      printNow(printPrefs, printMeta());
     },
     esci: () => {
       if (pannello?.sopra()) pannello.chiudi();
