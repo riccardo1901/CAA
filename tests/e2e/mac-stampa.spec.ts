@@ -14,8 +14,8 @@ const LUNGO = Array.from({ length: 16 }, () => PARAGRAFO).join("\n");
 
 /** WebKit non scrive il piè di pagina nel margine: qui il riquadro del margine si spegne davvero (Chromium lo scrive anche
  *  se si cancella CSSMarginRule) e CSSMarginRule non esiste. */
-const senzaPieNelMargine = async (page: Page) => {
-  await page.addInitScript(() => {
+const senzaPieNelMargine = async (page: Page, menoAltezzaMm = 0) => {
+  await page.addInitScript((menoMm) => {
     delete (window as unknown as { CSSMarginRule?: unknown }).CSSMarginRule;
     // Messo in fondo al <head> a ogni cambio, così vince sulla regola @page generata dal programma.
     const spegni = () => {
@@ -23,7 +23,8 @@ const senzaPieNelMargine = async (page: Page) => {
       if (!st) {
         st = document.createElement("style");
         st.id = "test-senza-margine";
-        st.textContent = "@page { @bottom-center { content: none !important; } }";
+        // `menoAltezzaMm`: come sul Mac vero, dove la pagina utile è più bassa di quanto dicono carta e margini.
+        st.textContent = `@page { @bottom-center { content: none !important; } ${menoMm ? `margin-bottom: calc(15mm + ${menoMm}mm) !important;` : ""} }`;
       }
       document.head.append(st);
     };
@@ -32,11 +33,11 @@ const senzaPieNelMargine = async (page: Page) => {
       if (ultimo && ultimo.id !== "test-senza-margine") spegni();
     }).observe(document, { childList: true, subtree: true });
     document.addEventListener("DOMContentLoaded", spegni);
-  });
+  }, menoAltezzaMm);
 };
-const comeWebKitSuMac = async (page: Page) => {
+const comeWebKitSuMac = async (page: Page, menoAltezzaMm = 0) => {
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "platform", { get: () => "MacIntel" }));
-  await senzaPieNelMargine(page);
+  await senzaPieNelMargine(page, menoAltezzaMm);
 };
 
 /** Su Mac le pagine si fanno quando si preme «Stampa…»: qui il comando nativo è una spia e il PDF lo fa Chromium. */
@@ -71,6 +72,16 @@ test("su Mac (senza piè di pagina nel margine) l'attribuzione è su ogni pagina
   const tutto = pagine.join("\n");
   expect(tutto.match(/parco/g)?.length).toBe(16);
   expect(tutto.match(/Marco/g)?.length).toBe(16);
+});
+
+test("su Mac, con la pagina utile più bassa di 18 mm (come sul Mac vero), il piè resta nella sua pagina", async ({ page }) => {
+  await comeWebKitSuMac(page, 18);
+  await open(page, LUNGO);
+  await page.keyboard.press("Meta+4");
+  const { pagine } = await stampaEPrendiIlPdf(page);
+  // Una pagina fatta dal programma per ogni pagina del PDF: nessuna trabocca sulla successiva (sarebbero il doppio).
+  expect(pagine.length).toBe(await page.locator(".pp-page").count());
+  for (const [i, testo] of pagine.entries()) expect(testo.split(ATTR).length - 1, `attribuzione, pagina ${i + 1}`).toBe(1);
 });
 
 test("su Mac, con titolo e numero di pagina, il piè dice «pag. N» su ogni pagina", async ({ page }) => {

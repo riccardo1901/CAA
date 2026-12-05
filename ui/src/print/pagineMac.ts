@@ -10,6 +10,13 @@
 
 const PX_PER_MM = 96 / 25.4;
 
+/** Quanto meno dell'area utile (A4 meno i margini) si usa per ogni pagina. Su un Mac vero la stampa ha mostrato che WebKit
+ *  dà a ogni pagina circa 18 mm in meno di quanto dicono carta e margini (a circa 249 mm invece di 267 con margini da
+ *  15 mm); non sapendo da dove vengono, si lascia più di quello: una pagina fatta dal programma più alta di quella vera
+ *  trabocca sulla successiva e il piè finisce in cima alla pagina dopo. Il piè sta in fondo alla pagina fatta dal
+ *  programma, quindi un po' sopra il bordo. Da stringere quando si sa il valore vero (vedi docs/PROVE-MACOS.md). */
+export const MARGINE_PAGINA_MM = 24;
+
 export interface OpzioniPagineMac {
   /** Orizzontale (A4 297 × 210 mm) o verticale (210 × 297). */
   orizzontale: boolean;
@@ -104,7 +111,7 @@ export function preparaPagineMac(o: OpzioniPagineMac): boolean {
 
     const larghezza = pm.getBoundingClientRect().width;
     const altezzaPaginaMm = o.orizzontale ? 210 : 297;
-    const contenutoMm = altezzaPaginaMm - 2 * o.margineMm;
+    const contenutoMm = altezzaPaginaMm - 2 * o.margineMm - MARGINE_PAGINA_MM;
     const contenutoPx = contenutoMm * PX_PER_MM;
 
     const pp = document.createElement("div");
