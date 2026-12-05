@@ -18,7 +18,7 @@ use tauri::http::Response;
 use tauri::{Emitter, Manager, State};
 
 use corrections::CorrectionStore;
-use custom::{app_dir, custom_dir, is_custom, CustomStore, CustomSymbol};
+use custom::{app_dir, appdata_base, custom_dir, is_custom, CustomStore, CustomSymbol};
 use docs::{docs_dir, DocEntry, DocStore, Opened, SavePayload};
 use library::{
     os_user, FolderDto, LibScanView, LibStatus, LibraryState, PublishMeta, PublishOutcome,
@@ -55,9 +55,15 @@ fn load_backend() -> Backend {
         .ok()
         .and_then(|p| p.parent().map(PathBuf::from));
     let cwd = std::env::current_dir().ok();
+    // Windows: %APPDATA%; macOS: ~/Library/Application Support; Linux: nessuna (si usa ~/.local/share).
+    let appdata = appdata_base(
+        std::env::var("APPDATA").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+        cfg!(target_os = "macos"),
+    );
     let custom = CustomStore::open(custom_dir(
         std::env::var("CAA_CUSTOM").ok().as_deref(),
-        std::env::var("APPDATA").ok().as_deref(),
+        appdata.as_deref(),
         std::env::var("XDG_DATA_HOME")
             .ok()
             .or_else(|| {
@@ -82,7 +88,7 @@ fn load_backend() -> Backend {
     });
     let data_dir = app_dir(
         std::env::var("CAA_APPDATA").ok().as_deref(),
-        std::env::var("APPDATA").ok().as_deref(),
+        appdata.as_deref(),
         xdg_or_home.as_deref(),
         exe_dir.as_deref(),
     );

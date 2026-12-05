@@ -78,13 +78,44 @@ pub fn clean_display_name(name: &str) -> String {
 }
 
 /// Dove sta il `config.json` del tecnico: la variabile `CAA_CONFIG`, altrimenti `ProgramData\CAA\config.json`
-/// (Windows) o `/etc/caa/config.json`.
+/// (Windows), `/Library/Application Support/CAA/config.json` (macOS) o `/etc/caa/config.json`.
 pub fn config_path(env: Option<&str>, programdata: Option<&str>) -> PathBuf {
+    config_path_for(env, programdata, cfg!(target_os = "macos"))
+}
+
+/// Come `config_path`, con la piattaforma esplicita (così si prova su qualunque sistema).
+pub fn config_path_for(env: Option<&str>, programdata: Option<&str>, macos: bool) -> PathBuf {
     if let Some(e) = env.filter(|e| !e.is_empty()) {
         return PathBuf::from(e);
     }
     match programdata.filter(|p| !p.is_empty()) {
         Some(p) => Path::new(p).join("CAA").join("config.json"),
+        None if macos => PathBuf::from("/Library/Application Support/CAA/config.json"),
         None => PathBuf::from("/etc/caa/config.json"),
+    }
+}
+
+#[cfg(test)]
+mod tests_piattaforma {
+    use super::*;
+
+    #[test]
+    fn config_del_tecnico_su_mac() {
+        assert_eq!(
+            config_path_for(None, None, true),
+            PathBuf::from("/Library/Application Support/CAA/config.json")
+        );
+        assert_eq!(
+            config_path_for(Some("/x/c.json"), None, true),
+            PathBuf::from("/x/c.json")
+        );
+        assert_eq!(
+            config_path_for(None, None, false),
+            PathBuf::from("/etc/caa/config.json")
+        );
+        assert_eq!(
+            config_path_for(None, Some("/pd"), false),
+            Path::new("/pd").join("CAA").join("config.json")
+        );
     }
 }

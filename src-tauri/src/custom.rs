@@ -41,7 +41,8 @@ pub struct CustomStore {
 }
 
 /// La cartella dei dati dell'app per questo utente (impostazioni, cache della biblioteca): la variabile
-/// `CAA_APPDATA`; altrimenti `%APPDATA%\Editor CAA` (Windows) o `~/.local/share/editor-caa`; come ultima
+/// `CAA_APPDATA`; altrimenti `%APPDATA%\Editor CAA` (Windows), `~/Library/Application Support/Editor CAA` (macOS)
+/// o `~/.local/share/editor-caa`; come ultima
 /// possibilità accanto al programma.
 pub fn app_dir(
     env: Option<&str>,
@@ -63,8 +64,20 @@ pub fn app_dir(
         .join("dati-utente")
 }
 
+/// La cartella base dei dati dell'utente, da passare come «appdata» a `app_dir` e `custom_dir`: su Windows
+/// `%APPDATA%` com'è; su macOS `$HOME/Library/Application Support` (così le due funzioni danno già
+/// `.../Editor CAA`); su Linux nessuna (vale `~/.local/share`).
+pub fn appdata_base(appdata: Option<&str>, home: Option<&str>, macos: bool) -> Option<String> {
+    if macos {
+        return home
+            .filter(|h| !h.is_empty())
+            .map(|h| format!("{h}/Library/Application Support"));
+    }
+    appdata.map(str::to_string)
+}
+
 /// Cartella dei simboli personali: la variabile `CAA_CUSTOM`; altrimenti la cartella dati dell'utente
-/// (`%APPDATA%` su Windows, `~/.local/share` altrove); come ultima possibilità accanto al programma.
+/// (`%APPDATA%` su Windows, `~/Library/Application Support` su macOS, `~/.local/share` su Linux); come ultima possibilità accanto al programma.
 pub fn custom_dir(
     env: Option<&str>,
     appdata: Option<&str>,
@@ -482,6 +495,35 @@ mod tests {
         assert_eq!(
             custom_dir(None, None, None, Some(exe)),
             PathBuf::from("/app/simboli-personali")
+        );
+    }
+
+    #[test]
+    fn base_dati_su_mac() {
+        // Su macOS la base è `~/Library/Application Support`, e le funzioni esistenti producono `.../Editor CAA`.
+        let base = appdata_base(None, Some("/Users/maria"), true);
+        assert_eq!(
+            base.as_deref(),
+            Some("/Users/maria/Library/Application Support")
+        );
+        assert_eq!(
+            app_dir(None, base.as_deref(), Some("/h/.local/share"), None),
+            PathBuf::from("/Users/maria/Library/Application Support/Editor CAA")
+        );
+        assert_eq!(
+            custom_dir(None, base.as_deref(), None, None),
+            PathBuf::from("/Users/maria/Library/Application Support/Editor CAA/simboli-personali")
+        );
+        // Senza HOME su Mac: nessuna base (si ricade sul resto); altrove vale APPDATA com'è.
+        assert_eq!(appdata_base(None, None, true), None);
+        assert_eq!(
+            appdata_base(Some("/ad"), Some("/h"), false).as_deref(),
+            Some("/ad")
+        );
+        assert_eq!(appdata_base(None, Some("/h"), false), None);
+        assert_eq!(
+            appdata_base(Some(""), Some("/h"), false).as_deref(),
+            Some("")
         );
     }
 }
