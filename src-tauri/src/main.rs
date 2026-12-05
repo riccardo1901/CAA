@@ -154,6 +154,50 @@ struct EngineInfo {
     lexicon: String,
 }
 
+/// Il menu di macOS, in italiano. Il menu predefinito di Tauri ha «Esci» (⌘Q) che spegne il programma di colpo, senza passare
+/// dalla chiusura con salvataggio; qui «Esci» chiude la finestra, e la chiusura (con la domanda «continuare senza
+/// salvare?» se serve) è quella di sempre. Annulla e Ripeti non ci sono di proposito: con il loro tasto ⌘Z il menu farebbe
+/// annullare al browser e non all'editor; ⌘Z arriva alla pagina, che lo gestisce.
+#[cfg(target_os = "macos")]
+fn menu_mac(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+    let esci = MenuItem::with_id(app, "esci", "Esci da Editor CAA", true, Some("CmdOrCtrl+Q"))?;
+    let programma = Submenu::with_items(
+        app,
+        "Editor CAA",
+        true,
+        &[
+            &PredefinedMenuItem::hide(app, Some("Nascondi Editor CAA"))?,
+            &PredefinedMenuItem::hide_others(app, Some("Nascondi gli altri"))?,
+            &PredefinedMenuItem::show_all(app, Some("Mostra tutto"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &esci,
+        ],
+    )?;
+    let modifica = Submenu::with_items(
+        app,
+        "Modifica",
+        true,
+        &[
+            &PredefinedMenuItem::cut(app, Some("Taglia"))?,
+            &PredefinedMenuItem::copy(app, Some("Copia"))?,
+            &PredefinedMenuItem::paste(app, Some("Incolla"))?,
+            &PredefinedMenuItem::select_all(app, Some("Seleziona tutto"))?,
+        ],
+    )?;
+    let finestra = Submenu::with_items(
+        app,
+        "Finestra",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, Some("Riduci a icona"))?,
+            &PredefinedMenuItem::maximize(app, Some("Zoom"))?,
+            &PredefinedMenuItem::close_window(app, Some("Chiudi finestra"))?,
+        ],
+    )?;
+    Menu::with_items(app, &[&programma, &modifica, &finestra])
+}
+
 /// Stampa su macOS: `window.print()` nella webview del Mac (WKWebView) non apre il dialogo; `Webview::print` sì.
 #[tauri::command]
 fn stampa_nativa(webview: tauri::WebviewWindow) -> Result<(), String> {
@@ -654,7 +698,16 @@ fn prepara_finestra(app: &tauri::App) {
 fn main() {
     let backend = Arc::new(load_backend());
     let for_protocol = Arc::clone(&backend);
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(menu_mac).on_menu_event(|app, event| {
+        if event.id().as_ref() == "esci" {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.close();
+            }
+        }
+    });
+    builder
         .manage(backend)
         .setup(|app| {
             prepara_finestra(app);

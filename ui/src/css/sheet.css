@@ -199,6 +199,10 @@
 .snl { display: none; }
 /* A schermo il testo scorre; gli a capo di «una frase per riga» si vedono solo nella stampa. */
 .print-attr-flow { display: none; }
+/* La tabella del foglio (app.ts) a schermo è invisibile: blocchi senza margini; il piè sta nascosto. */
+.pa-t, .pa-t > tbody, .pa-t > tbody > tr, .pa-t > tbody > tr > td { display: block; padding: 0; margin: 0; border: 0; }
+.pa-f, .pa-f > tr, .pa-f > tr > td { display: block; padding: 0; margin: 0; border: 0; }
+.pa-f { display: none; }
 .p-landscape .sheet { width: 1123px; } /* A4 orizzontale a 96 dpi */
 
 /* Il piè di pagina della stampa (attribuzione ARASAAC, titolo, autore, pagina) sta nel margine della pagina: lo
@@ -233,6 +237,16 @@
   .w.dbt { background: none; border-bottom: 0; font-size: inherit; }
   .p-oneper .snl { display: inline; }
   .p-nofooter .print-attr-flow { display: block; margin-top: 8mm; font-size: 7.5pt; color: #666; text-align: center; }
+  /* Mac (WebKit non scrive il piè di pagina nel margine): la tabella del foglio diventa vera e il suo piè, con
+     l'attribuzione, si ripete su ogni pagina e lascia da solo lo spazio. Solo in stampa e solo con `.p-mac`. */
+  .p-nofooter .pa-f { display: block; } /* motore vecchio fuori da Mac: la riga in fondo al testo, come prima */
+  .p-nofooter.p-mac .pa-t { display: table; width: 100%; border-collapse: collapse; }
+  .p-nofooter.p-mac .pa-b { display: table-row-group; }
+  .p-nofooter.p-mac .pa-f { display: table-footer-group; }
+  .p-nofooter.p-mac .pa-t tr { display: table-row; }
+  .p-nofooter.p-mac .pa-t td { display: table-cell; }
+  .p-nofooter.p-mac .print-attr-flow { margin: 0; }
+  .p-nofooter.p-mac .print-attr-flow .pa-in { padding-top: 4mm; font: 7.5pt "Segoe UI", system-ui, sans-serif; color: #666; text-align: center; }
   .cur { background: none; box-shadow: none; }
   /* Simbolo e parola non si separano mai tra righe o pagine. */
   .w { break-inside: avoid; page-break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

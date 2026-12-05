@@ -47,38 +47,61 @@ test("fuori da Mac resta tutto «Ctrl» e aria-keyshortcuts usa Control", async 
 });
 
 // Stampa su Mac: `window.print()` nella webview del Mac (WKWebView, dentro Tauri) non apre nulla; si usa il comando
-// nativo `stampa_nativa` (Webview::print di Tauri). Fuori da Mac resta `window.print()`.
-const spiaStampa = (page: Page) =>
-  page.addInitScript(() => {
-    const w = window as unknown as { __chiamate: string[]; __TAURI_INTERNALS__?: unknown };
+// nativo `stampa_nativa` (Webview::print di Tauri). Fuori da Mac resta `window.print()`. La spia si installa DOPO l'avvio
+// (prima, l'app crederebbe di girare dentro Tauri) e sostituisce solo `invoke`; `window.print` è sostituita per contare.
+type Spia = { __chiamate: string[]; __TAURI_INTERNALS__?: unknown };
+const spiaStampa = (page: Page, nativoFallisce = false) =>
+  page.evaluate((fallisce) => {
+    const w = window as unknown as Spia;
     w.__chiamate = [];
     window.print = () => void w.__chiamate.push("window.print");
-    const vero = w.__TAURI_INTERNALS__ as { invoke?: (c: string, ...r: unknown[]) => Promise<unknown> } | undefined;
     w.__TAURI_INTERNALS__ = {
-      ...(vero ?? {}),
-      invoke: async (cmd: string, ...resto: unknown[]) => {
-        if (cmd === "stampa_nativa") {
-          w.__chiamate.push("stampa_nativa");
-          return null;
-        }
-        return vero?.invoke ? vero.invoke(cmd, ...resto) : null;
+      invoke: async (cmd: string) => {
+        w.__chiamate.push(cmd);
+        if (fallisce) throw new Error("non disponibile");
+        return null;
       },
     };
-  });
+  }, nativoFallisce);
+const chiamate = (page: Page) => page.evaluate(() => (window as unknown as Spia).__chiamate);
+const stampa = async (page: Page) => {
+  await page.getByRole("button", { name: "Stampa…" }).last().click();
+};
 
 test("su Mac «Stampa» usa il comando nativo e non window.print", async ({ page }) => {
   await comeMac(page);
-  await spiaStampa(page);
   await apriCompleto(page);
+  await spiaStampa(page);
   await page.keyboard.press("Meta+p");
-  await page.getByRole("button", { name: "Stampa…" }).last().click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __chiamate: string[] }).__chiamate)).toEqual(["stampa_nativa"]);
+  await stampa(page);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa"]);
+});
+
+test("su Mac un secondo clic subito dopo non apre una seconda stampa", async ({ page }) => {
+  await comeMac(page);
+  await apriCompleto(page);
+  await spiaStampa(page);
+  await page.keyboard.press("Meta+p");
+  await stampa(page);
+  await stampa(page);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa"]);
+  await page.waitForTimeout(300);
+  expect(await chiamate(page)).toEqual(["stampa_nativa"]);
+});
+
+test("su Mac, se la stampa nativa non c'è, si ripiega su window.print", async ({ page }) => {
+  await comeMac(page);
+  await apriCompleto(page);
+  await spiaStampa(page, true);
+  await page.keyboard.press("Meta+p");
+  await stampa(page);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa", "window.print"]);
 });
 
 test("fuori da Mac «Stampa» resta window.print", async ({ page }) => {
-  await spiaStampa(page);
   await apriCompleto(page);
+  await spiaStampa(page);
   await page.keyboard.press("Control+p");
-  await page.getByRole("button", { name: "Stampa…" }).last().click();
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __chiamate: string[] }).__chiamate)).toEqual(["window.print"]);
+  await stampa(page);
+  await expect.poll(() => chiamate(page)).toEqual(["window.print"]);
 });

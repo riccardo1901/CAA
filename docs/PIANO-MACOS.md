@@ -7,7 +7,11 @@ Le prove su Mac vere le fa l'utente a mano; qui si prepara il codice, il pacchet
 
 - Mac supportati: **universal** (Intel + Apple Silicon, `universal-apple-darwin`). Minimo macOS 11.
 - Nessuna firma Apple per ora: documentare «clic destro → Apri» al primo avvio.
-- Stampa: si lascia `window.print()` com'è. Dopo le prove dell'utente si decide se passare al comando nativo di Tauri. **Non cambiare la stampa adesso.**
+- Stampa: all'inizio si lasciava `window.print()`. **Aggiornamento dopo la prima prova a mano**: su Mac non apriva nessun dialogo, quindi «Stampa…» usa
+  il comando nativo di Tauri (`stampa_nativa`, `Webview::print`); altrove resta `window.print()`.
+- Attribuzione ARASAAC su Mac: WebKit non scrive il piè di pagina nel margine; l'attribuzione sta in un piè di tabella (`<tfoot>`) che la stampa ripete
+  su ogni pagina (solo su Mac: la struttura del foglio non cambia altrove). Il numero di pagina su Mac non si può stampare.
+- ⌘Q: menu proprio per Mac (`menu_mac` in `main.rs`) con «Esci» che chiude la finestra, così passa dal salvataggio.
 - Regole di CLAUDE.md valide: test prima della correzione, `caa-engine` intoccato, il foglio/stampa non cambia di un pixel
   (`tests/e2e/foglio.spec.ts`), nessuna rigenerazione dei riferimenti del foglio, niente dati grezzi in git.
 
@@ -41,7 +45,7 @@ Su Mac oggi finirebbero in `~/.local/share/editor-caa` e `/etc/caa/config.json`.
 - Verificare `docs_dir` (cartella Documenti): `dirs::document_dir()` su Mac dà `~/Documents`, dovrebbe già andare. Dirlo nel rapporto.
 - Aggiornare i commenti con i percorsi Mac.
 
-### 4. Stampa
+### 4. Stampa (aggiornato: vedi «Decisioni già prese»)
 Nessuna modifica. Solo la lista di prove su Mac (vedi `docs/PROVE-MACOS.md`): Cmd+P, anteprima, PDF, piè di pagina con l'attribuzione ARASAAC, A4, margini, immagini presenti.
 
 ### 5. Scorciatoie mostrate come «Ctrl» (`ui/src`)
