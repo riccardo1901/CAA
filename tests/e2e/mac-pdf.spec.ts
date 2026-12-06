@@ -3,7 +3,9 @@
 // (crates/caa-pdf) ha i suoi test in Rust; qui si controlla che quello che esce dal foglio coincida con quello che si vede.
 import { expect, test, type Page } from "@playwright/test";
 import { writeFileSync } from "node:fs";
-import { open } from "./fixtures";
+import { MOCK_CON_ID, open as apriBase } from "./fixtures";
+
+const open = (page: Page, testo: string) => apriBase(page, testo, false, false, MOCK_CON_ID);
 
 type El = { tipo: string; x: number; y: number; w?: number; h?: number; corpo?: number; testo?: string; chiave?: number; grassetto?: boolean; bordo?: number; raggio?: number; riempimento?: string; punti?: number[][] };
 type Doc = { orizzontale: boolean; margine_mm: number; carattere: string; titolo: string; piede: string[]; pagine: Array<{ elementi: El[] }> };

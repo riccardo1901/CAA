@@ -7,7 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 export const MOCK = `
 (function () {
   const calls = [];
-  const svg = (id) => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="hsl(' + (id % 360) + ',60%,60%)"/></svg>') + '#' + id;
+  const svg = (id) => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="hsl(' + (id % 360) + ',60%,60%)"/></svg>');
   const RE = /\\p{L}[\\p{L}\\p{M}]*['’]?|\\d+(?:[.,:]\\d+)*|[^\\s\\p{L}\\d]/gu;
   function tokens(text, policy, forced, locks) {
     const out = [];
@@ -189,7 +189,14 @@ export const MOCK = `
 })()
 `;
 
-export async function open(page: Page, text?: string, docs = false, library: Record<string, unknown> | false = false): Promise<void> {
+/** Il motore finto con l'identificativo del simbolo in fondo all'indirizzo dell'immagine («…#123»), come `picto://localhost/123`
+ *  nel programma vero. Solo per le prove che ne hanno bisogno: l'impronta del foglio (foglio.spec.ts) legge l'indirizzo com'è. */
+export const MOCK_CON_ID = MOCK.replace(
+  "+ (id % 360) + ',60%,60%)\"/></svg>');",
+  "+ (id % 360) + ',60%,60%)\"/></svg>') + '#' + id;",
+);
+
+export async function open(page: Page, text?: string, docs = false, library: Record<string, unknown> | false = false, mock: string = MOCK): Promise<void> {
   page.on("dialog", (d) => void d.accept());
   await page.goto("/");
   await page.waitForFunction(() => (window as any).caaProto);
@@ -214,7 +221,7 @@ export async function open(page: Page, text?: string, docs = false, library: Rec
       }
       p.enterEngineMode(eval(mock));
     },
-    [MOCK, text, docs, library] as const,
+    [mock, text, docs, library] as const,
   );
   // Un documento vuoto non ha simboli da aspettare: basta che l'interfaccia del motore sia su.
   if (text === "") await page.waitForSelector(".statusbar");
