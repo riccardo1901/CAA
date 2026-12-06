@@ -322,6 +322,7 @@ dependencies = [
  "caa-doc",
  "caa-engine",
  "caa-lib",
+ "caa-pdf",
  "caa-store",
  "dirs 6.0.0",
  "serde",

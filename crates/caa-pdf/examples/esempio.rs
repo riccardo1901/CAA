@@ -111,6 +111,7 @@ fn main() {
         orizzontale: orizz,
         margine_mm: 15.0,
         carattere: Carattere::Atkinson,
+        titolo: String::new(),
         pagine,
         piede: vec!["Ricette semplici · Maestra Maria Rossi · pag. {p} di {n}".into(), "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.".into()],
     };

@@ -33,6 +33,7 @@ fn doc(pagine: usize) -> Documento {
         orizzontale: false,
         margine_mm: 15.0,
         carattere: Carattere::Atkinson,
+        titolo: String::new(),
         pagine: (0..pagine)
             .map(|i| Pagina {
                 elementi: vec![testo(0.0, 0.0, &format!("Pagina numero {}", i + 1))],
@@ -290,4 +291,55 @@ fn grassetto_e_i_due_caratteri_si_incorporano() {
             "{c:?}: {t:?}"
         );
     }
+}
+
+#[test]
+fn i_limiti_proteggono_da_documenti_assurdi() {
+    let con = |e: Elemento| {
+        let mut d = doc(1);
+        d.pagine[0].elementi = vec![e];
+        scrivi_pdf(&d, &nessuna_immagine)
+    };
+    // Numeri che non sono numeri, o fuori misura.
+    for x in [f32::NAN, f32::INFINITY] {
+        assert!(
+            matches!(con(testo(x, 0.0, "a")), Err(ErrorePdf::Documento(_))),
+            "x={x}"
+        );
+    }
+    let corpo = |c: f32| Elemento::Testo {
+        x: 0.0,
+        y: 0.0,
+        corpo: c,
+        grassetto: false,
+        colore: "#000000".into(),
+        testo: "a".into(),
+    };
+    assert!(matches!(con(corpo(0.0)), Err(ErrorePdf::Documento(_))));
+    assert!(matches!(con(corpo(5000.0)), Err(ErrorePdf::Documento(_))));
+    assert!(matches!(
+        con(Elemento::Immagine {
+            chiave: 1,
+            x: 0.0,
+            y: 0.0,
+            w: f32::NAN,
+            h: 1.0
+        }),
+        Err(ErrorePdf::Documento(_))
+    ));
+    // Troppe pagine, troppi elementi, testo enorme.
+    let mut d = doc(1);
+    d.pagine = (0..=MAX_PAGINE).map(|_| Pagina::default()).collect();
+    assert!(matches!(
+        scrivi_pdf(&d, &nessuna_immagine),
+        Err(ErrorePdf::Documento(_))
+    ));
+    let mut d = doc(1);
+    d.pagine[0].elementi = vec![testo(0.0, 0.0, &"a".repeat(MAX_TESTO + 1))];
+    assert!(matches!(
+        scrivi_pdf(&d, &nessuna_immagine),
+        Err(ErrorePdf::Documento(_))
+    ));
+    // Un documento normale passa.
+    assert!(scrivi_pdf(&doc(2), &nessuna_immagine).is_ok());
 }

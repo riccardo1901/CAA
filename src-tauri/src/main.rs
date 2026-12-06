@@ -7,6 +7,7 @@ mod custom;
 mod docs;
 mod library;
 mod memory;
+mod stampa_pdf;
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -202,6 +203,19 @@ fn menu_mac(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
 #[tauri::command]
 fn stampa_nativa(webview: tauri::WebviewWindow) -> Result<(), String> {
     webview.print().map_err(|e| e.to_string())
+}
+
+/// Stampa su Mac, strada del PDF: l'interfaccia manda le pagine già impaginate (`caa_pdf::Documento`), qui si scrive il
+/// PDF in una cartella temporanea e si apre in Anteprima. Ritorna quante immagini non si sono potute disegnare.
+/// `async`: il comando gira su un thread a parte (con molte pagine la scrittura richiede qualche istante).
+#[tauri::command(async)]
+fn stampa_pdf(state: State<'_, Arc<Backend>>, doc: caa_pdf::Documento) -> Result<u32, String> {
+    let (file, mancanti) =
+        stampa_pdf::scrivi_file(&stampa_pdf::cartella_temporanea(), &doc, &|id| {
+            resolve_image(&state, id).and_then(|p| std::fs::read(p).ok())
+        })?;
+    stampa_pdf::apri(&file)?;
+    Ok(mancanti.len() as u32)
 }
 
 #[tauri::command]
@@ -749,6 +763,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             stampa_nativa,
+            stampa_pdf,
             engine_info,
             symbolize,
             alternatives,

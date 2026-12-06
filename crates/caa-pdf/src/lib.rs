@@ -37,6 +37,12 @@ pub const PX_A_PT: f32 = 0.75;
 pub const MM_A_PT: f32 = 72.0 / 25.4;
 /// Spazio in più sotto i contenuti per il piè di pagina (mm): stesso valore di `FOOTER_MM` nell'interfaccia.
 pub const PIEDE_MM: f32 = 9.0;
+/// Limiti di un documento (un testo di scuola ha qualche pagina: questi servono solo a non farsi male con dati assurdi).
+pub const MAX_PAGINE: usize = 1000;
+pub const MAX_ELEMENTI: usize = 500_000;
+pub const MAX_TESTO: usize = 10_000;
+/// Corpo massimo di un testo, in px.
+pub const MAX_CORPO: f32 = 1000.0;
 /// Carta A4 in mm.
 pub const A4_MM: (f32, f32) = (210.0, 297.0);
 /// Corpo del testo del piè di pagina (pt) e colore (come la regola `@page` dell'interfaccia).
@@ -90,6 +96,9 @@ pub struct Documento {
     pub margine_mm: f32,
     #[serde(default)]
     pub carattere: Carattere,
+    /// Titolo del documento: dà il nome al file («Salva come PDF» in Anteprima lo propone). Facoltativo.
+    #[serde(default)]
+    pub titolo: String,
     pub pagine: Vec<Pagina>,
     /// Piè di pagina: righe di testo (centrate), con `{p}` al posto del numero di pagina e `{n}` del totale.
     /// L'ultima è di solito l'attribuzione ARASAAC, obbligatoria.
@@ -301,14 +310,60 @@ fn rettangolo_arrotondato(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<kril
     pb.finish()
 }
 
+impl Documento {
+    /// Controlla limiti e numeri prima di disegnare: coordinate finite, corpi sensati, quantità ragionevoli.
+    pub fn controlla(&self) -> Result<(), ErrorePdf> {
+        let err = |m: String| Err(ErrorePdf::Documento(m));
+        if self.pagine.is_empty() {
+            return err("nessuna pagina".into());
+        }
+        if self.pagine.len() > MAX_PAGINE {
+            return err(format!(
+                "troppe pagine ({} > {MAX_PAGINE})",
+                self.pagine.len()
+            ));
+        }
+        let totale: usize = self.pagine.iter().map(|p| p.elementi.len()).sum();
+        if totale > MAX_ELEMENTI {
+            return err(format!("troppi elementi ({totale} > {MAX_ELEMENTI})"));
+        }
+        let finiti = |v: &[f32]| v.iter().all(|n| n.is_finite());
+        for e in self.pagine.iter().flat_map(|p| &p.elementi) {
+            let ok = match e {
+                Elemento::Immagine { x, y, w, h, .. } => finiti(&[*x, *y, *w, *h]),
+                Elemento::Testo {
+                    x, y, corpo, testo, ..
+                } => {
+                    if testo.len() > MAX_TESTO {
+                        return err(format!("testo troppo lungo ({} byte)", testo.len()));
+                    }
+                    finiti(&[*x, *y, *corpo]) && *corpo > 0.0 && *corpo <= MAX_CORPO
+                }
+                Elemento::Riquadro {
+                    x,
+                    y,
+                    w,
+                    h,
+                    raggio,
+                    bordo,
+                    ..
+                } => finiti(&[*x, *y, *w, *h, *raggio, *bordo]),
+                Elemento::Poligono { punti, .. } => punti.iter().all(|q| finiti(q)),
+            };
+            if !ok {
+                return err("coordinate o dimensioni non valide".into());
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Scrive il PDF. `immagine` dà i byte (WebP, PNG, JPEG o GIF) del pittogramma con quella chiave.
 pub fn scrivi_pdf(
     doc: &Documento,
     immagine: &dyn Fn(u32) -> Option<Vec<u8>>,
 ) -> Result<Uscita, ErrorePdf> {
-    if doc.pagine.is_empty() {
-        return Err(ErrorePdf::Documento("nessuna pagina".into()));
-    }
+    doc.controlla()?;
     let (carta_w, carta_h) = carta_pt(doc.orizzontale);
     let margine = doc.margine_mm * MM_A_PT;
     if !(0.0..=carta_w.min(carta_h) / 3.0).contains(&margine) {
