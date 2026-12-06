@@ -155,9 +155,9 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   );
 
   root.append(foglio, testo, contorni, pie);
-  root.append(el("p", "pg-note", `La dimensione dei simboli è quella dei pulsanti «Simboli» in alto: piccolo 12 mm, medio 18, grande 25, molto grande 40. ${èMac() ? "Per salvare un PDF, nella finestra di stampa apri il menu «PDF» in basso a sinistra e scegli «Salva come PDF»." : "Per salvare un PDF, nella finestra di stampa scegli la stampante «Microsoft Print to PDF»."}`));
+  root.append(el("p", "pg-note", `La dimensione dei simboli è quella dei pulsanti «Simboli» in alto: piccolo 12 mm, medio 18, grande 25, molto grande 40. ${èMac() ? "«Stampa…» prepara un PDF e lo apre in Anteprima: da lì lo stampi (⌘P) o lo salvi dove vuoi. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible." : "Per salvare un PDF, nella finestra di stampa scegli la stampante «Microsoft Print to PDF»."}`));
   // Si controlla ogni volta che la scheda si aggiorna (la scheda c'è dall'avvio, la finestra di M10 si creava ogni volta).
-  const vecchio = el("p", "pg-note warn", èMac() ? "Su Mac l'attribuzione ARASAAC (e, se vuoi, titolo e nome) sta in fondo a ogni pagina; il numero di pagina non si può stampare." : "Il motore di pagine di questo computer è vecchio: l'attribuzione ARASAAC in fondo a ogni pagina potrebbe non comparire. Aggiorna WebView2 (o Edge) prima di stampare.");
+  const vecchio = el("p", "pg-note warn", èMac() ? "Su Mac la stampa passa da un PDF: l'attribuzione ARASAAC (e, se vuoi, titolo, nome e numero di pagina) sta in fondo a ogni pagina." : "Il motore di pagine di questo computer è vecchio: l'attribuzione ARASAAC in fondo a ogni pagina potrebbe non comparire. Aggiorna WebView2 (o Edge) prima di stampare.");
   root.append(vecchio);
   const azioni = el("div", "pg-actions");
   const stampa = conIcona(el("button", "primary", "Stampa…"), "stampa");
@@ -175,7 +175,7 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   const aggiorna = (): void => {
     const p = deps.get();
     aggiornatori.forEach((f) => f(p));
-    vecchio.hidden = footerSupported();
+    vecchio.hidden = footerSupported() && !èMac(); // su Mac la nota vale sempre: la stampa passa dal PDF
   };
   aggiorna();
   return { root, stampa, aggiorna, setNome };

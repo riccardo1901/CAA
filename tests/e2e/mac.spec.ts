@@ -46,35 +46,54 @@ test("fuori da Mac resta tutto «Ctrl» e aria-keyshortcuts usa Control", async 
   await expect(page.getByRole("dialog", { name: "Scorciatoie da tastiera" }).locator("kbd", { hasText: "Ctrl" }).first()).toBeVisible();
 });
 
-// Stampa su Mac: `window.print()` nella webview del Mac (WKWebView, dentro Tauri) non apre nulla; si usa il comando
-// nativo `stampa_nativa` (Webview::print di Tauri). Fuori da Mac resta `window.print()`. La spia si installa DOPO l'avvio
-// (prima, l'app crederebbe di girare dentro Tauri) e sostituisce solo `invoke`; `window.print` è sostituita per contare.
-type Spia = { __chiamate: string[]; __TAURI_INTERNALS__?: unknown };
-const spiaStampa = (page: Page, nativoFallisce = false) =>
-  page.evaluate((fallisce) => {
+// Stampa su Mac: `window.print()` nella webview del Mac (WKWebView, dentro Tauri) non apre nulla. Strada principale: il
+// comando `stampa_pdf` (il programma scrive un PDF e lo apre in Anteprima). Se non riesce: `stampa_nativa` (Webview::print
+// di Tauri) e, se anche quello fallisce, `window.print()`. Fuori da Mac resta `window.print()`. La spia si installa DOPO
+// l'avvio (prima, l'app crederebbe di girare dentro Tauri) e sostituisce solo `invoke`; `window.print` è sostituita per contare.
+type Spia = { __chiamate: string[]; __doc?: unknown; __TAURI_INTERNALS__?: unknown };
+type Fallisce = "niente" | "pdf" | "tutto";
+const spiaStampa = (page: Page, fallisce: Fallisce = "niente") =>
+  page.evaluate((modo) => {
     const w = window as unknown as Spia;
     w.__chiamate = [];
     window.print = () => void w.__chiamate.push("window.print");
     w.__TAURI_INTERNALS__ = {
-      invoke: async (cmd: string) => {
+      invoke: async (cmd: string, args?: { doc?: unknown }) => {
         w.__chiamate.push(cmd);
-        if (fallisce) throw new Error("non disponibile");
+        if (cmd === "stampa_pdf") w.__doc = args?.doc;
+        if (modo === "tutto" || (modo === "pdf" && cmd === "stampa_pdf")) throw new Error("non disponibile");
         return null;
       },
     };
-  }, nativoFallisce);
+  }, fallisce);
 const chiamate = (page: Page) => page.evaluate(() => (window as unknown as Spia).__chiamate);
 const stampa = async (page: Page) => {
   await page.getByRole("button", { name: "Stampa…" }).last().click();
 };
 
-test("su Mac «Stampa» usa il comando nativo e non window.print", async ({ page }) => {
+test("su Mac «Stampa» scrive il PDF (stampa_pdf) e non usa né la stampa nativa né window.print", async ({ page }) => {
   await comeMac(page);
   await apriCompleto(page);
   await spiaStampa(page);
   await page.keyboard.press("Meta+p");
   await stampa(page);
-  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa"]);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_pdf"]);
+  // Il documento che parte: A4, margine, almeno una pagina con qualcosa, e l'attribuzione ARASAAC nel piè di pagina.
+  const doc = (await page.evaluate(() => (window as unknown as Spia).__doc)) as {
+    orizzontale: boolean;
+    margine_mm: number;
+    carattere: string;
+    piede: string[];
+    pagine: Array<{ elementi: unknown[] }>;
+  };
+  expect(doc.orizzontale).toBe(false);
+  expect(doc.margine_mm).toBe(15);
+  expect(["atkinson", "lexend"]).toContain(doc.carattere);
+  expect(doc.pagine.length).toBeGreaterThanOrEqual(1);
+  expect(doc.pagine[0].elementi.length).toBeGreaterThan(0);
+  expect(doc.piede.at(-1)).toContain("ARASAAC");
+  // La stampa non lascia il foglio in uno stato diverso (niente classi provvisorie, niente pagine di ripiego).
+  expect(await page.evaluate(() => document.documentElement.className)).not.toMatch(/pp-misura|pp-ready/);
 });
 
 test("su Mac un secondo clic subito dopo non apre una seconda stampa", async ({ page }) => {
@@ -84,18 +103,27 @@ test("su Mac un secondo clic subito dopo non apre una seconda stampa", async ({ 
   await page.keyboard.press("Meta+p");
   await stampa(page);
   await stampa(page);
-  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa"]);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_pdf"]);
   await page.waitForTimeout(300);
-  expect(await chiamate(page)).toEqual(["stampa_nativa"]);
+  expect(await chiamate(page)).toEqual(["stampa_pdf"]);
 });
 
-test("su Mac, se la stampa nativa non c'è, si ripiega su window.print", async ({ page }) => {
+test("su Mac, se il PDF non riesce, si ripiega sulla stampa nativa", async ({ page }) => {
   await comeMac(page);
   await apriCompleto(page);
-  await spiaStampa(page, true);
+  await spiaStampa(page, "pdf");
   await page.keyboard.press("Meta+p");
   await stampa(page);
-  await expect.poll(() => chiamate(page)).toEqual(["stampa_nativa", "window.print"]);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_pdf", "stampa_nativa"]);
+});
+
+test("su Mac, se non c'è né il PDF né la stampa nativa, si ripiega su window.print", async ({ page }) => {
+  await comeMac(page);
+  await apriCompleto(page);
+  await spiaStampa(page, "tutto");
+  await page.keyboard.press("Meta+p");
+  await stampa(page);
+  await expect.poll(() => chiamate(page)).toEqual(["stampa_pdf", "stampa_nativa", "window.print"]);
 });
 
 test("fuori da Mac «Stampa» resta window.print", async ({ page }) => {

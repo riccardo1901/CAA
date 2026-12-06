@@ -40,10 +40,16 @@ const comeWebKitSuMac = async (page: Page, menoAltezzaMm = 0) => {
   await senzaPieNelMargine(page, menoAltezzaMm);
 };
 
-/** Su Mac le pagine si fanno quando si preme «Stampa…»: qui il comando nativo è una spia e il PDF lo fa Chromium. */
+/** Ripiego su Mac (se il PDF del programma non riesce): le pagine si fanno quando si preme «Stampa…»; qui il comando nativo è una spia e il PDF lo fa Chromium. */
 async function stampaEPrendiIlPdf(page: Page): Promise<{ pagine: string[]; file: string }> {
   await page.evaluate(() => {
-    (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null };
+    // Il PDF del programma non c'è: si prova il ripiego (pagine fatte dal programma), che è quello che questo file controlla.
+    (window as unknown as { __TAURI_INTERNALS__: unknown }).__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string) => {
+        if (cmd === "stampa_pdf") throw new Error("prova del ripiego");
+        return null;
+      },
+    };
   });
   await page.locator(".ProseMirror").click();
   await page.keyboard.press("Meta+p");
