@@ -358,6 +358,17 @@ impl Documento {
     }
 }
 
+/// Adatta un'immagine di `iw` × `ih` pixel a un riquadro (x, y, w, h) senza stirarla e centrandola, come
+/// `background-size: contain` del foglio. Ritorna x, y, larghezza, altezza.
+pub fn adatta(iw: u32, ih: u32, x: f32, y: f32, w: f32, h: f32) -> (f32, f32, f32, f32) {
+    if iw == 0 || ih == 0 {
+        return (x, y, w, h);
+    }
+    let scala = (w / iw as f32).min(h / ih as f32);
+    let (nw, nh) = (iw as f32 * scala, ih as f32 * scala);
+    (x + (w - nw) / 2.0, y + (h - nh) / 2.0, nw, nh)
+}
+
 /// Scrive il PDF. `immagine` dà i byte (WebP, PNG, JPEG o GIF) del pittogramma con quella chiave.
 pub fn scrivi_pdf(
     doc: &Documento,
@@ -421,9 +432,16 @@ pub fn scrivi_pdf(
                             })
                         })
                         .clone();
-                    match (img, Size::from_wh(*w, *h)) {
+                    let (ix, iy, iw, ih) = match &img {
+                        Some(i) => {
+                            let (pw, ph) = i.size();
+                            adatta(pw, ph, *x, *y, *w, *h)
+                        }
+                        None => (*x, *y, *w, *h),
+                    };
+                    match (img, Size::from_wh(iw, ih)) {
                         (Some(img), Some(size)) => {
-                            s.push_transform(&Transform::from_translate(*x, *y));
+                            s.push_transform(&Transform::from_translate(ix, iy));
                             s.draw_image(img, size);
                             s.pop();
                         }

@@ -343,3 +343,24 @@ fn i_limiti_proteggono_da_documenti_assurdi() {
     // Un documento normale passa.
     assert!(scrivi_pdf(&doc(2), &nessuna_immagine).is_ok());
 }
+
+#[test]
+fn le_immagini_si_adattano_al_riquadro_senza_stirarsi() {
+    // Quadrata in un riquadro quadrato: identica.
+    assert_eq!(
+        adatta(500, 500, 10.0, 20.0, 68.0, 68.0),
+        (10.0, 20.0, 68.0, 68.0)
+    );
+    // Larga il doppio: occupa tutta la larghezza, metà altezza, centrata in verticale (come `background-size: contain`).
+    assert_eq!(
+        adatta(200, 100, 0.0, 0.0, 68.0, 68.0),
+        (0.0, 17.0, 68.0, 34.0)
+    );
+    // Alta il doppio: centrata in orizzontale.
+    assert_eq!(
+        adatta(100, 200, 0.0, 0.0, 68.0, 68.0),
+        (17.0, 0.0, 34.0, 68.0)
+    );
+    // Dimensioni zero: si lascia il riquadro com'è invece di dividere per zero.
+    assert_eq!(adatta(0, 0, 1.0, 2.0, 3.0, 4.0), (1.0, 2.0, 3.0, 4.0));
+}
