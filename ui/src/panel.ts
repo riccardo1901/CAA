@@ -6,6 +6,7 @@ import { symbolKey, type Mode } from "./editor/symbolPlugin";
 import { SIMPLE_SYMBOLS, setSymbols, symbolCount } from "./editor/symbols";
 import { emptyDoc, sampleDoc } from "./sample";
 import { replaceDocument } from "./app";
+import { tastiVisibili } from "./ui/piattaforma";
 
 const SIZES: Array<[string, number]> = [
   ["Piccolo", 45],
@@ -18,7 +19,7 @@ const MANUAL: Array<[string, string, string]> = [
   ["1", "Frecce", "Clicca in un paragrafo. Premi → e ← molte volte, poi ↓ e ↑. Il cursore deve spostarsi di una lettera o di una riga alla volta, senza saltare né fermarsi."],
   ["2", "Selezione col mouse", "Trascina il mouse dall'inizio di una frase fino a tre righe più sotto. Deve selezionarsi tutto il testo in mezzo, senza salti."],
   ["3", "Doppio clic", "Fai doppio clic su una parola: deve selezionarsi solo quella parola."],
-  ["5", "Copia e incolla", "Seleziona due righe, premi Ctrl+C, vai in fondo, premi Ctrl+V. Poi copia un testo da Word o da una pagina web e incollalo: deve entrare solo il testo (e i titoli), senza colori né caratteri strani."],
+  ["5", "Copia e incolla", `Seleziona due righe, premi ${tastiVisibili("Ctrl+C")}, vai in fondo, premi ${tastiVisibili("Ctrl+V")}. Poi copia un testo da Word o da una pagina web e incollalo: deve entrare solo il testo (e i titoli), senza colori né caratteri strani.`],
   ["6", "Correttore ortografico", "Scrivi in una frase una parola sbagliata, per esempio «cvasa». Deve comparire la sottolineatura rossa del correttore di sistema; con il clic destro devono comparire i suggerimenti."],
   ["7b", "Digitazione veloce", "In mezzo al testo, scrivi più veloce che puoi per dieci secondi. Non devono esserci ritardi o scatti visibili."],
 ];

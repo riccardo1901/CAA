@@ -2,6 +2,10 @@
 // dell'editor è lo stesso che si stampa (le regole `@media print` stanno in css/sheet.css). L'attribuzione ARASAAC nel
 // piè di pagina c'è sempre e non dipende da nessuna impostazione.
 import type { PrintPrefs } from "../docs/prefs";
+import { invoke } from "@tauri-apps/api/core";
+import { èMac } from "../ui/piattaforma";
+import { preparaPagineMac } from "./pagineMac";
+import { raccogliPagine } from "./pdfMac";
 
 export const ATTRIBUTION =
   "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
@@ -34,13 +38,16 @@ export function footerLines(p: PrintPrefs, meta: PrintMeta): { meta: string; pag
 
 /** La regola `@page`: formato A4, orientamento, margini (sotto, in più, lo spazio del piè di pagina) e il piè di
  *  pagina stesso, scritto nel riquadro del margine: così si ripete su ogni pagina. L'attribuzione è fissa. */
-export function pageRule(p: PrintPrefs, meta: PrintMeta = { title: "", author: "" }): string {
+export function pageRule(p: PrintPrefs, meta: PrintMeta = { title: "", author: "" }, pieNelMargine = true): string {
   const m = p.margin;
   const f = footerLines(p, meta);
   const first: string[] = [];
   if (f.meta) first.push(cssString(f.meta));
   if (f.pageNumber) first.push(cssString(f.meta ? " · pag. " : "pag. "), "counter(page)");
   const content = (first.length ? [...first, CSS_NEWLINE] : []).concat(cssString(f.attribution)).join(" ");
+  // Senza piè di pagina nel margine (WebKit, sul Mac) niente riquadro del margine: le pagine con il loro piè le fa il
+  // programma (pagineMac.ts) e il margine sotto resta quello scelto.
+  if (!pieNelMargine) return `@page { size: A4 ${p.orientation}; margin: ${m}mm; }`;
   return (
     `@page { size: A4 ${p.orientation}; margin: ${m}mm ${m}mm ${m + FOOTER_MM}mm ${m}mm; ` +
     `@bottom-center { content: ${content}; white-space: pre; text-align: center; vertical-align: top; ` +
@@ -65,9 +72,13 @@ export function applyPrintPrefs(p: PrintPrefs, meta: PrintMeta): void {
   root.style.setProperty("--p-margin", `${p.margin}mm`);
   // Motore vecchio: l'attribuzione va in fondo al testo (altrimenti non comparirebbe).
   const noFooter = !footerSupported();
+  // Mac (WebKit): le pagine le fa il programma, con il piè su ognuna (pagineMac.ts, solo quando si stampa); se non riescono,
+  // come negli altri motori vecchi l'attribuzione va in fondo al testo.
+  const mac = èMac();
   root.classList.toggle("p-nofooter", noFooter);
+  root.classList.toggle("p-mac", mac);
   if (noFooter) ensureFlowAttribution();
-  pageStyle.textContent = pageRule(p, meta);
+  pageStyle.textContent = pageRule(p, meta, !(noFooter && mac));
 }
 
 /** Il motore di pagine sa scrivere il piè di pagina nel margine (Chromium 131+, che ha la regola dei riquadri)? */
@@ -85,7 +96,58 @@ function ensureFlowAttribution(): void {
   sheet.append(d);
 }
 
-/** Stampa: si apre il dialogo di sistema. (Gli a capo di «una frase per riga» ci sono già nella pagina e si vedono solo in stampa.) */
-export function printNow(): void {
+/** Il piè di pagina di ogni pagina, come righe di testo (con `{p}` al posto del numero di pagina): titolo, nome e pagina
+ *  se scelti, e sempre l'attribuzione ARASAAC. Lo stesso per il PDF di Mac e per le pagine di ripiego. */
+function pieMac(p: PrintPrefs, meta: PrintMeta): string[] {
+  const f = footerLines(p, meta);
+  const prima = [f.meta, f.pageNumber ? (f.meta ? " · pag. {p}" : "pag. {p}") : ""].join("");
+  return [...(prima ? [prima] : []), f.attribution];
+}
+
+/** Mac, strada principale: il programma misura il foglio, scrive un PDF (crates/caa-pdf) e lo apre in Anteprima, da dove
+ *  si stampa o si salva. WebKit non ripete il piè di pagina e perde altezza sulle pagine: qui non conta. */
+async function stampaMacPdf(p: PrintPrefs, meta: PrintMeta): Promise<void> {
+  const doc = await raccogliPagine({
+    orizzontale: p.orientation === "landscape",
+    margineMm: p.margin,
+    font: p.font,
+    titolo: meta.title.trim(),
+    piede: pieMac(p, meta),
+  });
+  await invoke("stampa_pdf", { doc });
+}
+
+/** Mac, ripiego se il PDF non riesce: le pagine le fa il programma (pagineMac.ts) e si usa la stampa nativa di Tauri
+ *  (`Webview::print`); se anche quella fallisce, `window.print()`. */
+function stampaMacDiRipiego(p: PrintPrefs | undefined, meta: PrintMeta): void {
+  // WebKit non scrive il piè di pagina nel margine: le pagine, con l'attribuzione su ognuna, le fa il programma.
+  if (p && !footerSupported()) {
+    preparaPagineMac({ orizzontale: p.orientation === "landscape", margineMm: p.margin, piede: pieMac(p, meta) });
+  }
+  invoke("stampa_nativa").catch(() => window.print());
+}
+
+/** Stampa. Su Windows e Linux si apre il dialogo di sistema (gli a capo di «una frase per riga» ci sono già nella pagina e
+ *  si vedono solo in stampa). Su Mac `window.print()` non apre nulla nella webview (WKWebView): si scrive un PDF e si
+ *  apre in Anteprima; se non riesce, il ripiego di prima. Un secondo clic (o Invio) mentre si lavora non ne accoda un altro. */
+let stampaMacInCorso = false;
+export function printNow(p?: PrintPrefs, meta: PrintMeta = { title: "", author: "" }): void {
+  if (èMac()) {
+    if (stampaMacInCorso) return;
+    stampaMacInCorso = true;
+    const finito = (): void => void setTimeout(() => (stampaMacInCorso = false), 1500);
+    if (!p) {
+      stampaMacDiRipiego(p, meta);
+      finito();
+      return;
+    }
+    stampaMacPdf(p, meta)
+      .catch((e: unknown) => {
+        console.error("PDF per la stampa su Mac non riuscito, si ripiega sulla stampa nativa:", e);
+        stampaMacDiRipiego(p, meta);
+      })
+      .finally(finito);
+    return;
+  }
   window.print();
 }

@@ -16,6 +16,7 @@ import { nextDoubtful, onEngineUpdate, setEngine, tokenAt, type TokenAt } from "
 import { focusWordRange, hooks, revealPos, setFocusWord } from "./editor/menuHooks";
 import { groupAction, mergeSelection } from "./editor/groups";
 import { applyChoice, removeLock, type Choice } from "./editor/picks";
+import { tastiVisibili } from "./ui/piattaforma";
 import { conTasti, el, governataDallaPolitica, sezione, SPIEGAZIONE_POLITICA } from "./side/common";
 import { aggiornaMemoria, installMemory } from "./side/memory";
 
@@ -111,7 +112,7 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
     ico.append(icona("puntatore"));
     box.append(ico, el("h2", "", "Clicca il simbolo di una parola per cambiarlo"));
     const ul = el("ul", "empty-keys");
-    for (const line of EMPTY_KEYS) ul.append(conTasti(el("li"), line));
+    for (const line of EMPTY_KEYS) ul.append(conTasti(el("li"), tastiVisibili(line)));
     box.append(ul);
     if (memory) {
       const vai = conIcona(el("button", "empty-action", "Vedi cosa ricordo"), "memoria");
@@ -277,7 +278,7 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
     }
     const act = groupAction(view, t);
     if (act) {
-      button(act.label, act.label === "Dividi" ? "Una parola, un simbolo (Ctrl+Maiusc+D)" : "Torna a un simbolo solo (Ctrl+Maiusc+D)", () => {
+      button(act.label, act.label === "Dividi" ? tastiVisibili("Una parola, un simbolo (Ctrl+Maiusc+D)") : tastiVisibili("Torna a un simbolo solo (Ctrl+Maiusc+D)"), () => {
         act.run(view);
         view.focus();
       });

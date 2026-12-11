@@ -69,6 +69,9 @@ cargo run --release -q -p caa-eval -- pacchetto /percorso/dati   # lessico + sol
 # App compilata senza installer (target/release/caa-app, su Windows caa-app.exe)
 npx tauri build --no-bundle
 
+# App per Mac (universal, .dmg non firmato; serve data/build; vedi docs/INSTALLER-MACOS.md). Su un Mac:
+npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
+
 # Valutazione del motore (M4: test dorati, copertura delle parole di base, velocità; le metriche
 # sul corpus arrivano in M7). Servono i dati: prima si costruisce il lessico (vedi sotto).
 cargo run -q -p caa-eval -- dorati                       # test dorati di tokenizzazione
@@ -112,4 +115,4 @@ Nota per gli script di scarico: dentro il container cloud Node ha bisogno di `NO
 
 Su Linux, per compilare l'app servono le librerie di sistema elencate nel job `linux` di `.github/workflows/ci.yml`.
 
-La CI (GitHub Actions) gira su Linux e Windows; il job Windows pubblica `caa-app.exe` come artifact per la prova manuale.
+La CI (GitHub Actions) gira su Linux, Windows e macOS; il job Windows pubblica `caa-app.exe` come artifact per la prova manuale, il job macOS un `.dmg` di prova senza dati (non obbligatorio).

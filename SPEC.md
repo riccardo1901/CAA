@@ -66,7 +66,7 @@ La v1 fa una cosa sola molto bene: trasformare un testo italiano in testo simbol
 - Sintesi vocale
 - Tabelle di comunicazione
 - Versione web o mobile
-- macOS e Linux (Tauri li supporta, ma non li testiamo in v1)
+- Linux (Tauri lo supporta, ma non lo testiamo in v1). **macOS: ora supportato in prova**, vedi `docs/PIANO-MACOS.md`
 - Collaborazione in tempo reale
 
 ## Architettura

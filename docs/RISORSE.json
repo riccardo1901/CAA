@@ -32,13 +32,21 @@
       "nome": "Atkinson Hyperlegible",
       "licenza": "SIL Open Font License 1.1",
       "cerca": "Atkinson Hyperlegible",
-      "testoLicenza": "docs/licenze/OFL-Atkinson-Hyperlegible.txt"
+      "testoLicenza": "docs/licenze/OFL-Atkinson-Hyperlegible.txt",
+      "file": [
+        "crates/caa-pdf/fonts/AtkinsonHyperlegible-400.ttf",
+        "crates/caa-pdf/fonts/AtkinsonHyperlegible-700.ttf"
+      ]
     },
     {
       "nome": "Lexend",
       "licenza": "SIL Open Font License 1.1",
       "cerca": "Lexend",
-      "testoLicenza": "docs/licenze/OFL-Lexend.txt"
+      "testoLicenza": "docs/licenze/OFL-Lexend.txt",
+      "file": [
+        "crates/caa-pdf/fonts/Lexend-400.ttf",
+        "crates/caa-pdf/fonts/Lexend-700.ttf"
+      ]
     },
     {
       "nome": "Lucide",

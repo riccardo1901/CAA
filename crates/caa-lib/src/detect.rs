@@ -1,6 +1,10 @@
 //! Trovare la cartella della biblioteca: ogni PC ha Google Drive per computer, che di solito mostra i Drive
 //! condivisi in `<lettera>:\Drive condivisi\<nome del Drive>\` (in inglese `Shared drives`) oppure, con un account
 //! in comune, in `<lettera>:\Il mio Drive\` (`My Drive`).
+//!
+//! Su macOS Google Drive per computer si monta in `~/Library/CloudStorage/GoogleDrive-<account>/` (stesse
+//! sottocartelle «Il mio Drive»/«My Drive» e «Drive condivisi»/«Shared drives»); le versioni vecchie usano
+//! `/Volumes/GoogleDrive/`. Ognuna di queste cartelle è una radice per `find_candidates`.
 
 use std::path::{Path, PathBuf};
 
@@ -77,7 +81,7 @@ pub fn find_candidates(roots: &[PathBuf], cfg: &SharedConfig) -> Vec<Candidate> 
     out
 }
 
-/// Le unità del sistema (Windows: `A:\`…`Z:\` che esistono; altrove nessuna).
+/// Le unità del sistema (Windows: `A:\`…`Z:\` che esistono; macOS: le cartelle di Google Drive; Linux nessuna).
 pub fn drive_roots() -> Vec<PathBuf> {
     #[cfg(windows)]
     {
@@ -86,7 +90,17 @@ pub fn drive_roots() -> Vec<PathBuf> {
             .filter(|p| p.exists())
             .collect()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        let cloud = std::env::var_os("HOME")
+            .filter(|h| !h.is_empty())
+            .map(|h| PathBuf::from(h).join("Library").join("CloudStorage"));
+        mac_drive_roots(
+            cloud.as_deref().unwrap_or(Path::new("")),
+            Path::new("/Volumes/GoogleDrive"),
+        )
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         Vec::new()
     }
@@ -98,4 +112,84 @@ pub fn create_library(path: &Path) -> std::io::Result<()> {
         std::fs::create_dir_all(path.join(sub))?;
     }
     Ok(())
+}
+
+/// Le radici di Google Drive su macOS: le cartelle `GoogleDrive-*` (una per account) in `cloud_storage`
+/// (`~/Library/CloudStorage`), in ordine alfabetico, poi `legacy_volume` (`/Volumes/GoogleDrive`, versioni
+/// vecchie) se esiste. Le cartelle che non c'entrano e i file sparsi si ignorano. Pura: legge solo i nomi.
+pub fn mac_drive_roots(cloud_storage: &Path, legacy_volume: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_dir(cloud_storage)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.file_name().to_string_lossy().starts_with("GoogleDrive-"))
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    out.sort();
+    if legacy_volume.is_dir() {
+        out.push(legacy_volume.to_path_buf());
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("caa-detect-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn mac_piu_account_ordinati_e_file_ignorati() {
+        let d = tmp("mac-piu");
+        let cs = d.join("CloudStorage");
+        std::fs::create_dir_all(cs.join("GoogleDrive-zeta@scuola.it")).unwrap();
+        std::fs::create_dir_all(cs.join("GoogleDrive-anna@scuola.it")).unwrap();
+        std::fs::create_dir_all(cs.join("Dropbox")).unwrap();
+        std::fs::create_dir_all(cs.join("OneDrive-Scuola")).unwrap();
+        std::fs::write(cs.join("GoogleDrive-file.txt"), b"x").unwrap();
+        assert_eq!(
+            mac_drive_roots(&cs, &d.join("assente")),
+            vec![
+                cs.join("GoogleDrive-anna@scuola.it"),
+                cs.join("GoogleDrive-zeta@scuola.it")
+            ]
+        );
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn mac_nessuna_cartella() {
+        let d = tmp("mac-nessuna");
+        assert!(mac_drive_roots(&d.join("non-esiste"), &d.join("neppure")).is_empty());
+        std::fs::create_dir_all(d.join("vuota")).unwrap();
+        assert!(mac_drive_roots(&d.join("vuota"), &d.join("neppure")).is_empty());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn mac_volume_vecchio_e_biblioteca_trovata() {
+        let d = tmp("mac-vol");
+        let vol = d.join("GoogleDrive");
+        std::fs::create_dir_all(vol.join("Il mio Drive").join("CAA").join("biblioteca")).unwrap();
+        let cs = d.join("CloudStorage");
+        std::fs::create_dir_all(
+            cs.join("GoogleDrive-a@b.it")
+                .join("Drive condivisi")
+                .join("Scuola")
+                .join("CAA")
+                .join("biblioteca"),
+        )
+        .unwrap();
+        let roots = mac_drive_roots(&cs, &vol);
+        assert_eq!(roots, vec![cs.join("GoogleDrive-a@b.it"), vol.clone()]);
+        let found = find_candidates(&roots, &SharedConfig::default());
+        assert_eq!(found.len(), 2, "{found:?}");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
 }

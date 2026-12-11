@@ -123,7 +123,8 @@ pub fn candidates_dto(c: &[Candidate], has_image: &dyn Fn(u32) -> bool) -> Vec<C
 pub const DOUBT_THRESHOLD: f32 = 0.6;
 
 /// Cartelle in cui cercare i dati, nell'ordine: la variabile `CAA_DATA`, `dati/` e `data/build/`
-/// accanto al programma, `data/build/` nella cartella corrente (sviluppo).
+/// accanto al programma (su macOS anche `../Resources/dati` e `../Resources/resources/dati`, nel pacchetto
+/// `.app`), `data/build/` nella cartella corrente (sviluppo).
 pub fn data_candidates(
     env: Option<&str>,
     exe_dir: Option<&Path>,
@@ -138,6 +139,13 @@ pub fn data_candidates(
         // L'installer mette i dati in `dati` accanto al programma; `resources\dati` è un ripiego per un'altra disposizione.
         v.push(d.join("resources/dati"));
         v.push(d.join("data/build"));
+        // macOS: l'eseguibile sta in `Editor CAA.app/Contents/MacOS`, le risorse in `Contents/Resources`.
+        if d.file_name().is_some_and(|n| n == "MacOS") {
+            if let Some(contents) = d.parent() {
+                v.push(contents.join("Resources/dati"));
+                v.push(contents.join("Resources/resources/dati"));
+            }
+        }
     }
     if let Some(c) = cwd {
         v.push(c.join("data/build"));
@@ -444,6 +452,13 @@ mod tests {
             ]
         );
         assert_eq!(data_candidates(Some(""), None, None), Vec::<PathBuf>::new());
+        // macOS: l'eseguibile sta in `Contents/MacOS`, le risorse in `Contents/Resources`.
+        let mac = Path::new("/x/Editor CAA.app/Contents/MacOS");
+        let c = data_candidates(None, Some(mac), None);
+        assert!(c.contains(&PathBuf::from("/x/Editor CAA.app/Contents/Resources/dati")));
+        assert!(c.contains(&PathBuf::from(
+            "/x/Editor CAA.app/Contents/Resources/resources/dati"
+        )));
         let tmp = std::env::temp_dir().join(format!("caa-bridge-{}", std::process::id()));
         std::fs::create_dir_all(tmp.join("b")).unwrap();
         std::fs::write(tmp.join("b/manifest.json"), "{}").unwrap();

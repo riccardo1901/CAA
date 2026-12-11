@@ -18,6 +18,7 @@ on:
     paths:
       - ".github/workflows/installer.yml"
       - "src-tauri/tauri.installer.conf.json"
+      - "src-tauri/tauri.mac-bundle.conf.json"
       - "src-tauri/windows/**"
       - "docs/LICENZE-TERZE-PARTI.txt"
 
@@ -119,11 +120,55 @@ jobs:
           compression-level: 0
           if-no-files-found: error
 
+  installer-macos:
+    name: Installer — macOS (.dmg universal, non firmato)
+    needs: dati
+    # Il Mac non deve bloccare il Windows: se questo lavoro fallisce, la bozza si fa lo stesso (solo con il Windows).
+    continue-on-error: true
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - name: Scarica il pacchetto dati
+        uses: actions/download-artifact@v7
+        with:
+          name: dati-caa
+          path: data/build
+      - name: Compila l'app e prepara il .dmg
+        run: npx tauri build --target universal-apple-darwin --config src-tauri/tauri.mac-bundle.conf.json
+      - name: Controlla il .dmg
+        run: |
+          set -euo pipefail
+          f=$(ls target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)
+          mb=$(( $(stat -f %z "$f") / 1048576 ))
+          echo "Installer: $f, $mb MB"
+          if [ "$mb" -lt 150 ]; then echo "dmg troppo piccolo ($mb MB): i pittogrammi non ci sono?"; exit 1; fi
+          shasum -a 256 "$f"
+      - name: Pubblica il .dmg
+        uses: actions/upload-artifact@v6
+        with:
+          name: editor-caa-installer-macos
+          path: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
   bozza:
     name: Release — bozza (visibile solo a te)
-    needs: installer
+    needs: [installer]
     # Si crea quando lanci l'azione a mano (se la casella è accesa) e a ogni costruzione fatta da una modifica del flusso.
-    if: github.event_name == 'push' || inputs.crea_bozza
+    # Serve solo l'installer Windows: la bozza non aspetta il Mac (i runner Mac possono essere in coda); il .dmg si allega dopo,
+    # dal lavoro «Release — allega il .dmg per Mac».
+    if: ${{ !cancelled() && needs.installer.result == 'success' && (github.event_name == 'push' || inputs.crea_bozza) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -145,6 +190,9 @@ jobs:
           mv "$EXE" "rilascio/$NOME"
           (cd rilascio && sha256sum "$NOME" > "$NOME.sha256")
           HASH=$(cut -d' ' -f1 "rilascio/$NOME.sha256")
+          FILES=("rilascio/$NOME" "rilascio/$NOME.sha256")
+          # Questa riga la riscrive il lavoro che allega il .dmg (o lo dice se non c'è).
+          MAC_NOTE="Per Mac: il .dmg si allega a parte, appena è pronto."
           cat > note.md <<NOTE
           Installer completo di Editor CAA $VER per Windows (programma, lessico e pittogrammi dentro).
 
@@ -153,13 +201,60 @@ jobs:
           - Istruzioni: docs/INSTALLER.md. Collegare la biblioteca: docs/COLLEGARE-DRIVE.md.
           - Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA. Uso non commerciale.
 
-          SHA-256: $HASH
+          SHA-256 (Windows): $HASH
+
+          $MAC_NOTE
+
           Costruito dal commit ${GITHUB_SHA}.
           NOTE
           # Una sola bozza per versione: se c'è già (di una costruzione precedente) si rifà.
           for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq ".[] | select(.draft and .name==\"Editor CAA $VER\") | .id"); do
             gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id"
           done
-          gh release create "v$VER" "rilascio/$NOME" "rilascio/$NOME.sha256" --draft --target "$GITHUB_SHA" \
+          gh release create "v$VER" "${FILES[@]}" --draft --target "$GITHUB_SHA" \
             --title "Editor CAA $VER" --notes-file note.md
           gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.draft and .name==\"Editor CAA $VER\") | {name, draft, assets: [.assets[].name]}"
+
+  allega-mac:
+    name: Release — allega il .dmg per Mac
+    needs: [bozza, installer-macos]
+    # Parte quando la bozza c'è, anche se il lavoro Mac è fallito (allora la nota lo dice).
+    if: ${{ !cancelled() && needs.bozza.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Scarica il .dmg per Mac (se c'è)
+        uses: actions/download-artifact@v7
+        with:
+          pattern: editor-caa-installer-macos
+          merge-multiple: true
+          path: rilascio-mac
+      - name: Allega il .dmg alla bozza e aggiorna la nota
+        run: |
+          set -euo pipefail
+          VER=$(jq -r .version src-tauri/tauri.conf.json)
+          ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --paginate --jq ".[] | select(.draft and .name==\"Editor CAA $VER\") | .id" | head -1)
+          [ -n "$ID" ] || { echo "bozza non trovata"; exit 1; }
+          BODY=$(gh api "repos/${GITHUB_REPOSITORY}/releases/$ID" --jq .body)
+          DMG=$(ls rilascio-mac/*.dmg 2>/dev/null | head -1 || true)
+          if [ -n "$DMG" ]; then
+            NOMEMAC="Editor-CAA_${VER}_macos-universal.dmg"
+            mv "$DMG" "rilascio-mac/$NOMEMAC"
+            (cd rilascio-mac && sha256sum "$NOMEMAC" > "$NOMEMAC.sha256")
+            HASHMAC=$(cut -d' ' -f1 "rilascio-mac/$NOMEMAC.sha256")
+            for f in "$NOMEMAC" "$NOMEMAC.sha256"; do
+              # Una bozza non si raggiunge dal nome del tag: si carica con l'indirizzo dei file della release.
+              gh api --method POST "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/$ID/assets?name=$f" \
+                -H "Content-Type: application/octet-stream" --input "rilascio-mac/$f" --silent
+            done
+            RIGA="Per Mac (Intel e Apple Silicon, macOS 11 o più recente): $NOMEMAC, SHA-256 $HASHMAC. Non è firmato da Apple: al primo avvio apri Impostazioni di Sistema, Privacy e sicurezza, e premi «Apri comunque» (su macOS 14 o precedenti basta clic destro sull'app, poi Apri). Istruzioni: docs/INSTALLER-MACOS.md."
+          else
+            RIGA="Per Mac: in questa versione manca il .dmg (la costruzione per Mac non è riuscita)."
+          fi
+          NUOVO=$(printf '%s\n' "$BODY" | sed "s|^Per Mac:.*|$(printf '%s' "$RIGA" | sed 's/[&|\\]/\\&/g')|")
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$ID" -f body="$NUOVO" --silent
+          gh api "repos/${GITHUB_REPOSITORY}/releases/$ID" --jq "{name, draft, assets: [.assets[].name]}"

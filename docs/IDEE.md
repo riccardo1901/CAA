@@ -52,7 +52,7 @@ La V2 resta uno strumento per docenti. Priorità: far entrare i testi nel progra
 | **Confronto copia/originale** affiancato, con le differenze evidenziate | Riprendere le correzioni dell'autore senza rifare il lavoro | M | biblioteca (v1) |
 | **Modelli** (storia sociale, agenda, ricetta, avviso) | Partire da una struttura pronta | S | — |
 | **Verifiche semplici**: scelta multipla e abbinamento con simboli | Richieste occasionali | L | — |
-| **macOS e Linux** | Docenti con Mac a casa | S–M | Tauri le supporta; serve solo test |
+| **macOS** (fatto, in prova: `docs/PIANO-MACOS.md`) e **Linux** | Docenti con Mac a casa | S–M | macOS: pacchetto e CI pronti, prove a mano in `docs/PROVE-MACOS.md`; Linux: serve solo test |
 
 ## V3: oltre i docenti
 

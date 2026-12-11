@@ -129,7 +129,12 @@ fn configurazione_e_impostazioni() {
     );
     assert_eq!(
         config_path(Some(""), None),
-        PathBuf::from("/etc/caa/config.json")
+        // Senza ProgramData: su macOS la cartella di sistema del Mac, altrove /etc.
+        if cfg!(target_os = "macos") {
+            PathBuf::from("/Library/Application Support/CAA/config.json")
+        } else {
+            PathBuf::from("/etc/caa/config.json")
+        }
     );
     std::fs::remove_dir_all(&dir).unwrap();
 }
