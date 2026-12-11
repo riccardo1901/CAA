@@ -140,6 +140,21 @@ export function createDocsPanel(docs: DocClient, session: Session, confirmDelete
           lib = null;
         }
       }
+      // Chi ritira un documento dalla biblioteca (anche un altro, o da un altro computer) lascia il ricordo «pubblicato»
+      // nel documento personale: lo si confronta con l'elenco vero. Solo con il Drive raggiungibile e l'elenco completo
+      // (offline o con file in sincronizzazione non si conclude niente).
+      const ritirati = new Set<string>();
+      if (opts.library && lib?.configured && lib.reachable && list.entries.some((e) => e.published_rev != null)) {
+        try {
+          const scan = await opts.library.scan();
+          if (scan.configured && !scan.offline && scan.incomplete === 0) {
+            const inBiblioteca = new Set(scan.entries.map((x) => x.id));
+            for (const e of list.entries) if (e.published_rev != null && !inBiblioteca.has(e.id)) ritirati.add(e.file);
+          }
+        } catch {
+          /* si lascia com'è */
+        }
+      }
       // Il docente nel frattempo ha cambiato scheda o chiuso la finestra.
       if (!overlay || attiva !== "mine") return;
       const current = session.state().file;
@@ -154,7 +169,10 @@ export function createDocsPanel(docs: DocClient, session: Session, confirmDelete
         );
       } else {
         const ul = el("ul", "docs-list");
-        for (const entry of list.entries) ul.append(row(entry, entry.file === current, lib));
+        for (const entry of list.entries) {
+          const e = ritirati.has(entry.file) ? { ...entry, published_rev: null, withdrawn: true } : entry;
+          ul.append(row(e, entry.file === current, lib));
+        }
         parts.push(ul);
       }
       if (list.broken > 0) {
@@ -296,7 +314,7 @@ export function createDocsPanel(docs: DocClient, session: Session, confirmDelete
       title.focus();
     };
 
-    const row = (entry: DocEntry, isCurrent: boolean, lib: LibStatus | null): HTMLElement => {
+    const row = (entry: DocEntry & { withdrawn?: boolean }, isCurrent: boolean, lib: LibStatus | null): HTMLElement => {
       const li = el("li", isCurrent ? "docs-row row current" : "docs-row row");
       li.dataset.file = entry.file;
       const name = entry.title || entry.file;
@@ -307,6 +325,7 @@ export function createDocsPanel(docs: DocClient, session: Session, confirmDelete
       if (isCurrent) meta.append(el("span", "docs-tag chip open", "aperto adesso"));
       if (entry.origin) meta.append(el("span", "docs-tag chip", "copia"));
       if (entry.published_rev != null) meta.append(el("span", "docs-tag chip pub", `in biblioteca (versione ${entry.published_rev})`));
+      if (entry.withdrawn) meta.append(el("span", "docs-tag chip", "ritirato dalla biblioteca"));
       info.append(el("strong", "docs-title", name), meta);
       const actions = el("div", "row-actions");
       const openBtn = conIcona(el("button", "primary", "Apri"), "apri");

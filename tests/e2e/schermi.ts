@@ -122,7 +122,7 @@ export async function documentiSalvati(page: Page): Promise<void> {
     const s = p.view.state.schema;
     const mk = (file: string, title: string, minuti: number, origin: unknown = null, published?: number) => {
       const d = s.nodes.doc.create(null, [s.nodes.paragraph.create(null, s.text(title))]);
-      const entry = { file, id: "id-" + file, title, modified: new Date(Date.UTC(2026, 10, 24, 9, minuti)).toISOString(), rev: 1, author: "Maria Rossi", origin, published_rev: published };
+      const entry = { file, id: published ? "id-3" : "id-" + file, title, modified: new Date(Date.UTC(2026, 10, 24, 9, minuti)).toISOString(), rev: 1, author: "Maria Rossi", origin, published_rev: published };
       (window as any).__mock.docsStore.set(file, { entry, payload: { document: d.toJSON(), prefs: {}, render: [], sense_locks: [], lexicon: "lex-new" } });
     };
     mk("Il gatto Pepe.caa", "La storia del gatto Pepe", 40);
