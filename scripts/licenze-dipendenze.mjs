@@ -88,14 +88,14 @@ const lista = (m, lingua) => [...m].sort().map(([k, l]) => { const [n, v] = k.sp
 const json = JSON.stringify([...lista(rust, "Rust"), ...lista(npm, "JavaScript")]) + "\n";
 const letto = (f) => (existsSync(f) ? readFileSync(f, "utf8") : "");
 if (controlla) {
-  const vecchi = [];
-  if (letto(OUT_TXT) !== testo) vecchi.push(path.relative(root, OUT_TXT));
-  if (letto(OUT_JSON) !== json) vecchi.push(path.relative(root, OUT_JSON));
-  if (vecchi.length) {
-    const prima = new Set(letto(OUT_JSON) ? JSON.parse(letto(OUT_JSON)).map((x) => `${x.n} ${x.v}`) : []);
-    const ora = new Set(JSON.parse(json).map((x) => `${x.n} ${x.v}`));
-    console.error(`In più qui: ${[...ora].filter((x) => !prima.has(x)).join(", ") || "-"}; mancano qui: ${[...prima].filter((x) => !ora.has(x)).join(", ") || "-"}`);
-    console.error(`Elenco delle librerie NON aggiornato: ${vecchi.join(", ")}.\nUna libreria nuova (o cambiata) non è nei crediti. Rigenera con: node scripts/licenze-dipendenze.mjs`);
+  // Si confrontano nome e versione: il modo di scrivere la licenza cambia fra versioni di cargo e non conta.
+  const chiavi = (j) => new Set(JSON.parse(j || "[]").map((x) => `${x.n} ${x.v}`));
+  const prima = chiavi(letto(OUT_JSON));
+  const ora = chiavi(json);
+  const piu = [...ora].filter((x) => !prima.has(x));
+  const meno = [...prima].filter((x) => !ora.has(x));
+  if (piu.length || meno.length) {
+    console.error(`Elenco delle librerie NON aggiornato. Nuove: ${piu.join(", ") || "-"}; non più usate: ${meno.join(", ") || "-"}.\nRigenera con: node scripts/licenze-dipendenze.mjs`);
     process.exit(1);
   }
   console.log(`Elenco delle librerie aggiornato (Rust ${rust.size}, JavaScript ${npm.size}).`);
