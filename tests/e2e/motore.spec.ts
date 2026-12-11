@@ -2350,6 +2350,17 @@ test("stampa: Ctrl+P apre la scheda Pagina con «Stampa…»; Esc torna al testo
   await expect(page.locator(".ProseMirror")).toBeFocused();
 });
 
+test("Il tasto «i» nella barra apre Informazioni con le librerie", async ({ page }) => {
+  await open(page, "Marco mangia pane");
+  await page.getByRole("button", { name: "Informazioni e crediti" }).click();
+  const d = page.locator(".about-dialog");
+  await expect(d).toContainText("Sergio Palao per ARASAAC");
+  await d.locator("summary").click();
+  await expect(d.locator(".about-libs li").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(d).toHaveCount(0);
+});
+
 test("Informazioni: attribuzioni obbligatorie (ARASAAC, Morph-it!, ISDT, caratteri) e versione; non si stampa", async ({ page }) => {
   await open(page, "Marco mangia pane");
   await voceAltro(page, "Informazioni"); // M11-4: nel menu «Altro»
@@ -2360,6 +2371,8 @@ test("Informazioni: attribuzioni obbligatorie (ARASAAC, Morph-it!, ISDT, caratte
   await expect(d).toContainText("ISDT");
   await expect(d).toContainText("SIL Open Font License");
   await expect(d).toContainText("Versione 0.1.0");
+  await expect(d).toContainText("Prof. Riccardo Ceo");
+  await expect(d).toContainText("Librerie incluse");
   // Con la finestra aperta, la stampa non la include.
   const file = await pdfOf(page);
   expect(pdfPages(file).join("\n")).not.toContain("Morph-it!");

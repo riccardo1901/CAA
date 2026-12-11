@@ -594,7 +594,13 @@ export function createBars(
   const libStatus = el("button", "lib-status");
   libStatus.type = "button";
   libStatus.hidden = true;
-  header.append(brand, docbar, newBtn, titleInput, el("span", "grow"), saveStatus, libStatus, printBtn, menu.button);
+  // Il tasto «i»: informazioni, crediti e licenze di tutto quello che il programma usa.
+  const infoBtn = el("button", "info-btn");
+  infoBtn.type = "button";
+  soloIcona(infoBtn, "info", "Informazioni e crediti");
+  suggerimento(infoBtn, "Informazioni e crediti");
+  infoBtn.addEventListener("click", () => openAbout());
+  header.append(brand, docbar, newBtn, titleInput, el("span", "grow"), saveStatus, libStatus, printBtn, infoBtn, menu.button);
   const mostraDocumenti = (si: boolean): void => {
     for (const e of header.querySelectorAll<HTMLElement>(".docs-only")) e.hidden = !si;
   };

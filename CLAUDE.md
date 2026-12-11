@@ -30,6 +30,7 @@ Programma desktop (Tauri 2) per docenti: scrivono un testo italiano e vedono sop
 - I file compilati restano **separati per licenza** (ARASAAC = CC BY-NC-SA, Morph-it! = CC BY-SA/LGPL): non fonderli in un unico file.
 - Il treebank (ISDT, CC BY-NC-SA 3.0) alimenta `treebank/tagger.bin`, file separato; attribuzione nella schermata Informazioni.
 - Attribuzione ARASAAC obbligatoria nella schermata Informazioni e nel piè di pagina di ogni stampa e PDF.
+- **Ogni risorsa nuova** (dati, caratteri, icone, immagini, codice copiato, libreria) va attribuita **ovunque**, nello stesso commit: `docs/LICENZE-TERZE-PARTI.txt`, schermata Informazioni (`ui/src/about.ts`), `README.md`, testo della licenza in `docs/licenze/` se serve, voce in `docs/RISORSE.json`; le librerie si rigenerano con `node scripts/licenze-dipendenze.mjs`. Il controllo è `npm run controlla:attribuzioni` (gira in CI, deve passare). Dopo ogni merge che cambia le dipendenze (es. ramo macOS) rilancia lo script.
 - Il progetto è non commerciale: niente pubblicità, niente funzioni a pagamento.
 
 ## Comandi
