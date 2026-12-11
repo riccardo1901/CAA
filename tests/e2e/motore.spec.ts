@@ -1794,6 +1794,27 @@ test("Ritira: solo l'autore o un amministratore, con conferma", async ({ page })
   expect(await page.evaluate(() => (window as any).__mock.lib.retires)).toEqual(["citta.caa", "citta.caa"]);
 });
 
+test("Ritira: nei miei documenti l'etichetta «in biblioteca» sparisce e si può ripubblicare", async ({ page }) => {
+  await open(page, "", true, { configured: true, path: "G:/CAA", name: "Maria", user: "maria", entries: LIB_ENTRIES });
+  await page.locator(".ProseMirror").click();
+  await page.keyboard.type("Storia da ritirare");
+  await page.getByRole("button", { name: "Documenti" }).click();
+  const row = mine(page, "Storia da ritirare");
+  await (await voceRiga(row, "Pubblica…")).click();
+  await page.locator(".pub-form").getByRole("button", { name: "Pubblica" }).click();
+  await expect(mine(page, "Storia da ritirare").locator(".docs-tag.pub")).toContainText("in biblioteca (versione 1)");
+  // Si ritira dalla biblioteca…
+  await page.locator(".docs-panel").getByRole("tab", { name: "Biblioteca", exact: true }).click();
+  await azioneRiga(page.locator(".docs-panel .lib-row", { hasText: "Storia da ritirare" }), "Ritira");
+  await expect(page.locator(".docs-panel .lib-row", { hasText: "Storia da ritirare" })).toHaveCount(0);
+  // …e tornando ai documenti il documento non risulta più pubblicato.
+  await page.locator(".docs-panel").getByRole("tab", { name: "I miei documenti", exact: true }).click();
+  const dopo = mine(page, "Storia da ritirare");
+  await expect(dopo.locator(".docs-tag.pub")).toHaveCount(0);
+  await expect(dopo).toContainText("ritirato dalla biblioteca");
+  await expect(await voceRiga(dopo, "Pubblica…")).toBeVisible();
+});
+
 test("Ritira: gli amministratori lo vedono su tutti i documenti", async ({ page }) => {
   await open(page, "", true, { configured: true, path: "G:/CAA", name: "Segretaria Anna", user: "Segreteria", admins: ["segreteria"], entries: LIB_ENTRIES });
   await tabLibrary(page);
