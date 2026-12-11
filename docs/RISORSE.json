@@ -1,0 +1,77 @@
+{
+  "_nota": "Registro delle risorse NON-librerie (dati, caratteri, icone, immagini, codice copiato). Ogni voce deve comparire in docs/LICENZE-TERZE-PARTI.txt, in ui/src/about.ts e in README.md (cerca = testo da trovare), con il testo della licenza in docs/licenze/ se serve. Le librerie (Rust/npm) sono coperte da scripts/licenze-dipendenze.mjs. Controllo: node scripts/controlla-attribuzioni.mjs",
+  "risorse": [
+    {
+      "nome": "ARASAAC",
+      "licenza": "CC BY-NC-SA",
+      "cerca": "ARASAAC",
+      "origine": [
+        "scripts/fetch-arasaac-keywords.mjs",
+        "scripts/fetch-arasaac-images.mjs"
+      ]
+    },
+    {
+      "nome": "Morph-it!",
+      "licenza": "CC BY-SA 2.0",
+      "cerca": "Morph-it!",
+      "origine": [
+        "scripts/fetch-morphit.mjs"
+      ],
+      "testoLicenza": "docs/licenze/Morph-it-licenza.txt"
+    },
+    {
+      "nome": "ISDT",
+      "licenza": "CC BY-NC-SA 3.0",
+      "cerca": "ISDT",
+      "origine": [
+        "scripts/fetch-treebank.mjs"
+      ],
+      "testoLicenza": "docs/licenze/ISDT-LICENSE.txt"
+    },
+    {
+      "nome": "Atkinson Hyperlegible",
+      "licenza": "SIL Open Font License 1.1",
+      "cerca": "Atkinson Hyperlegible",
+      "testoLicenza": "docs/licenze/OFL-Atkinson-Hyperlegible.txt",
+      "file": [
+        "crates/caa-pdf/fonts/AtkinsonHyperlegible-400.ttf",
+        "crates/caa-pdf/fonts/AtkinsonHyperlegible-700.ttf"
+      ]
+    },
+    {
+      "nome": "Lexend",
+      "licenza": "SIL Open Font License 1.1",
+      "cerca": "Lexend",
+      "testoLicenza": "docs/licenze/OFL-Lexend.txt",
+      "file": [
+        "crates/caa-pdf/fonts/Lexend-400.ttf",
+        "crates/caa-pdf/fonts/Lexend-700.ttf"
+      ]
+    },
+    {
+      "nome": "Lucide",
+      "licenza": "ISC",
+      "cerca": "Lucide",
+      "origine": [
+        "scripts/icone.mjs"
+      ]
+    },
+    {
+      "nome": "Icona del programma",
+      "licenza": "MIT",
+      "cerca": "Icona del programma",
+      "file": [
+        "src-tauri/icons/icon.png"
+      ]
+    }
+  ],
+  "npmRisorse": {
+    "@fontsource/atkinson-hyperlegible": "Atkinson Hyperlegible",
+    "@fontsource/lexend": "Lexend"
+  },
+  "cartelleEsenti": {
+    "tests/e2e/foglio-riferimento/": "immagini di prova generate dai test (pittogrammi ARASAAC per il confronto al pixel, solo per la verifica interna)",
+    "crates/caa-lexicon-build/tests/fixtures/": "dati sintetici di prova",
+    "src-tauri/icons/": "varianti dell'icona del programma (generate da icon.png con «tauri icon»)"
+  }
+}

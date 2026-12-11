@@ -323,7 +323,7 @@ test.describe("fuoco da tastiera: anello di almeno 2 px su ogni controllo", () =
     test(`${nome}: giro con Tab`, async ({ page }) => {
       await prepara(page);
       // Dentro una finestra (M11-3) Tab gira solo fra i suoi controlli: «Informazioni» ne ha uno.
-      expect(await giroDiTab(page, nome === "informazioni" ? 1 : 4)).toEqual([]);
+      expect(await giroDiTab(page, nome === "informazioni" ? 2 : 4)).toEqual([]);
     });
   }
 });

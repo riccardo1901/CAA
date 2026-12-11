@@ -64,6 +64,10 @@
 .about-version { color: var(--c-text-2); margin: 0 0 var(--s-3); }
 .about-dialog dt { font-weight: 600; margin-top: var(--s-3); }
 .about-dialog dd { margin: 2px 0 0; color: var(--c-text-2); }
+.about-libs { margin-top: var(--s-3); }
+.about-libs summary { cursor: pointer; font-weight: 600; }
+.about-libs summary:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.about-libs ul { margin: var(--s-2) 0 0; padding-left: var(--s-5); max-height: 12rem; overflow: auto; font-size: 0.85em; color: var(--c-text-2); }
 .about-dialog button { margin-top: var(--s-4); }
 
 /* Conferma (M11-3): domanda, una riga di spiegazione, Annulla e il verbo (rosso se non si annulla). */
