@@ -81,6 +81,8 @@ I **dati** che il programma usa hanno licenze proprie, **non commerciali**, e re
 | Statistiche di disambiguazione | Treebank ISDT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_isdt/) (Bosco, Lenci, Montemagni, Simi) | CC BY-NC-SA 3.0 |
 | Caratteri | Atkinson Hyperlegible, Lexend | SIL OFL 1.1 |
 | Icone | [Lucide](https://lucide.dev) | ISC |
+| Icona del programma | Prof. Riccardo Ceo | MIT OR Apache-2.0 |
+| Autore | «Vibecoded» con Claude (Anthropic) da Prof. Riccardo Ceo | — |
 
 Dettagli, citazioni obbligatorie e librerie di terzi: [`docs/LICENZE-TERZE-PARTI.txt`](docs/LICENZE-TERZE-PARTI.txt), [`docs/LICENZE-DIPENDENZE.txt`](docs/LICENZE-DIPENDENZE.txt), [`docs/licenze/`](docs/licenze). **Quindi l'installer completo, con i pittogrammi dentro, si può usare e condividere solo senza scopo di lucro e citando la fonte.** Niente pubblicità, niente funzioni a pagamento. Non usare foto di alunni come simboli senza l'autorizzazione della scuola.
 

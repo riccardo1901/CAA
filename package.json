@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
     "test:e2e": "playwright test",
-    "test:e2e:confronto": "CAA_MODES=A,B playwright test"
+    "test:e2e:confronto": "CAA_MODES=A,B playwright test",
+    "controlla:attribuzioni": "node scripts/controlla-attribuzioni.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

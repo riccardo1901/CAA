@@ -30,6 +30,8 @@ jobs:
       - run: cargo check -p caa-engine --target wasm32-unknown-unknown
       - run: npm install
       - run: npm run build
+      # Ogni risorsa e libreria usata deve avere attribuzione e licenza (docs/RISORSE.json).
+      - run: npm run controlla:attribuzioni
 
   editor:
     name: Editor — prove automatiche (Chromium)

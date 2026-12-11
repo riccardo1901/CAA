@@ -72,6 +72,12 @@ Nessuna è sotto GPL o AGPL; cinque sono sotto MPL-2.0 (licenza a livello di fil
 Su Windows il programma usa il motore di Microsoft Edge (WebView2), installato dal sistema.
 
 
+7b. ICONA E AUTORE
+------------------
+Icona del programma: immagine fornita da Prof. Riccardo Ceo, distribuita con la licenza del codice (MIT OR Apache-2.0).
+Programma «vibecoded» con Claude (intelligenza artificiale di Anthropic) da Prof. Riccardo Ceo.
+
+
 8. PRIVACY
 ----------
 Il programma non si collega a Internet. I documenti restano sul computer; la biblioteca usa la cartella di Google Drive per

@@ -2,6 +2,7 @@
 // i dati linguistici e per i caratteri inclusi nel programma.
 import { ATTRIBUTION } from "./print/print";
 import { finestra } from "./ui/dialog";
+import LIBRERIE from "./ui/licenze-dipendenze.json";
 
 declare const __APP_VERSION__: string;
 
@@ -19,7 +20,9 @@ export const CREDITS: Array<[string, string]> = [
   ["Disambiguazione (treebank ISDT)", "Italian Stanford Dependency Treebank (ISDT) di Universal Dependencies: Bosco, Lenci, Montemagni, Simi. Licenza CC BY-NC-SA 3.0. Da citare: Bosco, Montemagni, Simi (2013), «Converting Italian Treebanks: Towards an Italian Stanford Dependency Treebank», 7th Linguistic Annotation Workshop, ACL."],
   ["Caratteri", "Atkinson Hyperlegible (Braille Institute) e Lexend (Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Hector Gomez, Superunion): licenza SIL Open Font License 1.1."],
   ["Icone", "Lucide (lucide.dev, Lucide Icons and Contributors): licenza ISC."],
+  ["Icona del programma", "Immagine fornita da Prof. Riccardo Ceo per questo programma, distribuita con la stessa licenza del codice (MIT OR Apache-2.0)."],
   ["Programma", "Il codice è MIT OR Apache-2.0. Dati e pittogrammi hanno licenze proprie, non commerciali: i testi completi sono nella cartella del programma (LICENZE.txt e cartella «licenze»)."],
+  ["Autore", "Programma «vibecoded» con Claude (intelligenza artificiale di Anthropic) da Prof. Riccardo Ceo."],
   ["Uso", "Programma gratuito e non commerciale, senza pubblicità. Funziona senza collegamento a Internet: i documenti e le correzioni restano sul tuo computer finché non scegli di pubblicarli o inviarli."],
 ];
 
@@ -35,9 +38,15 @@ export function openAbout(): () => void {
   for (const [k, v] of CREDITS) {
     dl.append(el("dt", "", k), el("dd", "", v));
   }
+  // Tutte le librerie incluse nel programma, con la loro licenza (generate da scripts/licenze-dipendenze.mjs).
+  const det = el("details", "about-libs");
+  det.append(el("summary", "", `Librerie incluse (${LIBRERIE.length})`));
+  const ul = el("ul");
+  for (const l of LIBRERIE) ul.append(el("li", "", `${l.n} ${l.v} — ${l.l}`));
+  det.append(ul);
   const close = el("button", "", "Chiudi");
   close.type = "button";
-  dialog.append(dl, close);
+  dialog.append(dl, det, close);
   overlay.append(dialog);
   document.body.append(overlay);
   // Comportamento unico delle finestre (M11-3): Tab dentro, Esc e clic fuori chiudono, il fuoco torna a chi l'ha aperta.
