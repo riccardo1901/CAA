@@ -49,7 +49,7 @@ void readdirSync;
 try {
   execFileSync("node", [join(radice, "scripts/licenze-dipendenze.mjs"), "--controlla"], { cwd: radice, stdio: "pipe" });
 } catch (e) {
-  errori.push(`elenco delle librerie non aggiornato: ${String(e.stdout || e.stderr || e.message).trim()} (rilancia: node scripts/licenze-dipendenze.mjs)`);
+  errori.push(`elenco delle librerie non aggiornato: ${String(e.stderr || e.stdout || e.message).trim()} (rilancia: node scripts/licenze-dipendenze.mjs)`);
 }
 
 if (errori.length) {

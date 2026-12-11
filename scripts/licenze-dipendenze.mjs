@@ -92,6 +92,9 @@ if (controlla) {
   if (letto(OUT_TXT) !== testo) vecchi.push(path.relative(root, OUT_TXT));
   if (letto(OUT_JSON) !== json) vecchi.push(path.relative(root, OUT_JSON));
   if (vecchi.length) {
+    const prima = new Set(letto(OUT_JSON) ? JSON.parse(letto(OUT_JSON)).map((x) => `${x.n} ${x.v}`) : []);
+    const ora = new Set(JSON.parse(json).map((x) => `${x.n} ${x.v}`));
+    console.error(`In più qui: ${[...ora].filter((x) => !prima.has(x)).join(", ") || "-"}; mancano qui: ${[...prima].filter((x) => !ora.has(x)).join(", ") || "-"}`);
     console.error(`Elenco delle librerie NON aggiornato: ${vecchi.join(", ")}.\nUna libreria nuova (o cambiata) non è nei crediti. Rigenera con: node scripts/licenze-dipendenze.mjs`);
     process.exit(1);
   }
