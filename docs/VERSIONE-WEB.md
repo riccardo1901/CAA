@@ -18,7 +18,7 @@ Come leggerlo: la sezione 0 riassume tutto in una pagina; le sezioni 1–9 seguo
 **Il vero lavoro non è tecnico, è di licenze e di privacy** (sezione 5):
 
 - ARASAAC ammette l'uso **non commerciale con attribuzione**, quindi un sito gratuito e senza pubblicità è nello spirito della licenza. Ho letto il testo ufficiale (sezione 5.1). Rimane una scelta tua: scriverne ad ARASAAC prima di mettere online l'intera raccolta.
-- Il treebank ISDT ha la clausola «for research purposes only»: è un problema già oggi per l'installer, e online pesa di più. **MarkIT (CC BY 4.0) l'ho rimisurato: sullo sviluppo 7,5 correzioni per 100 parole contro 6,9; sulla prova 13,4 contro 13,4.** Per il web consiglio MarkIT (sezione 5.3).
+- Il treebank ISDT: la scheda di UD dice solo «CC BY-NC-SA 3.0», ma il `LICENSE.txt` nel repository del treebank (che noi scarichiamo e distribuiamo) aggiunge «for research purposes only»; l'incertezza vale già per l'installer e online pesa di più (sezione 5.3). **MarkIT (CC BY 4.0) l'ho rimisurato: sullo sviluppo 7,5 correzioni per 100 parole contro 6,9; sulla prova 13,4 contro 13,4.** Per il web consiglio MarkIT (sezione 5.3).
 - **Privacy:** i testi non devono mai lasciare il browser. Con le immagini caricate «a richiesta», però, le richieste dei file `5579.webp`, `8476.webp`… raccontano a Cloudflare *quali pittogrammi* servono (non il testo, ma un indizio). Esiste una soluzione (modalità «tutto sul tuo dispositivo»); va deciso quale default (sezione 5.5).
 
 **Raccomandazione:** costruire la versione web **nello stesso repository**, con un secondo «client» (`webClient`) accanto a quello Tauri e a quello finto dei test, motore e PDF in WebAssembly, sito statico su **Cloudflare Workers con file statici** (o Pages), documenti nel browser più file `.caa` da esportare. Nove milestone piccole, **W0…W8** (sezione 9). Il programma desktop resta com'è e i suoi **583 test** (più 3 di velocità) e la prova del «foglio congelato» restano il cancello: nessuna milestone web si chiude se uno di essi diventa rosso.
@@ -230,7 +230,10 @@ CC BY-SA 2.0 **oppure** LGPL, a scelta. Servire `morph.fst`, `lemmas.fst`, `morp
 
 ### 5.3 Treebank: ISDT o MarkIT
 
-- **ISDT** (`tagger.bin`, 781 KB): CC BY-NC-SA 3.0 più, nel testo della licenza (`docs/licenze/ISDT-LICENSE.txt`): «These data are released for research purposes only». Il programma desktop distribuito alle colleghe ha già questo problema; un sito pubblico lo rende più evidente.
+- **ISDT** (`tagger.bin`, 781 KB): CC BY-NC-SA 3.0. **Cosa dicono le fonti (controllato il 18/12/2026):**
+  - La **pagina di UD** ([universaldependencies.org/treebanks/it_isdt](https://universaldependencies.org/treebanks/it_isdt/index.html), versione UD 2.19) e i metadati del `README.md` del treebank scrivono solo «License: CC BY-NC-SA 3.0». **Lì «research purposes» non compare** (è quello che ricordavi).
+  - Il file **`LICENSE.txt` dentro il repository del treebank** (quello che `scripts/fetch-treebank.mjs` scarica, versione r2.17, e che noi copiamo in `docs/licenze/ISDT-LICENSE.txt`) invece contiene la frase «These data are released for research purposes only», subito dopo la dichiarazione CC BY-NC-SA 3.0. In quello stesso file, il testo legale allegato è «Attribution-ShareAlike 3.0» (senza NonCommercial): il file è incoerente con se stesso.
+  - Quindi la clausola esiste in un file che distribuiamo con il programma, ma non nella scheda pubblica di UD. Se avevate chiuso la questione leggendo la pagina di UD, la conclusione è ragionevole; resta il fatto che il `LICENSE.txt` che mettiamo in `docs/licenze/` la contiene e chi lo legge la vede. Il programma desktop distribuito alle colleghe e un sito pubblico mostrano lo stesso file.
 - **MarkIT** (UD_Italian-MarkIT, versione r2.17): **CC BY 4.0**, nessuna clausola di ricerca, nessuna clausola non commerciale. Contiene circa 1.300 frasi di temi di studenti.
 
 **Misura fatta oggi** (ricostruito il lessico con `tagger.bin` addestrato sul solo `it_markit-ud-train.conllu`, stesso motore, stessi file curati; confronto con `cargo run --release -p caa-eval -- corpus`):
@@ -340,7 +343,7 @@ La scelta avviene **in fase di costruzione** con un'impostazione di Vite (`vite 
 | --- | --- | --- | --- |
 | R1 | Perdita dei documenti (browser che cancella i dati, soprattutto Safari/iPad) | Alta | Promemoria fisso, esportazione `.caa` in evidenza, `storage.persist()`, installazione come app, prova di ripristino (W4) |
 | R2 | ARASAAC non gradisce un sito pubblico con tutta la raccolta | Media | Scrivere prima (W0); accesso protetto come ripiego |
-| R3 | ISDT «solo ricerca» | Media | MarkIT per il web (misurato) |
+| R3 | ISDT: frase «solo ricerca» nel `LICENSE.txt` del treebank (assente nella scheda UD) | Bassa/media | MarkIT per il web (misurato) |
 | R4 | Indizi di privacy dalle richieste di immagini | Media | Informativa, modalità «tutto sul dispositivo» (W6) |
 | R5 | PDF diverso fra browser | Media | PDF scritto da `caa-pdf` per tutti; prove su Chromium, Firefox, WebKit; prova a mano su iPad e Android |
 | R6 | Si rompe il desktop con il refactoring (`bridge.rs` → `caa-bridge`) | Media | Fare il solo spostamento, con gli stessi 17 test; cancello: 583 prove + foglio congelato + `cargo test` |
