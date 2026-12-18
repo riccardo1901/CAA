@@ -26,7 +26,10 @@
       "origine": [
         "scripts/fetch-treebank.mjs"
       ],
-      "testoLicenza": "docs/licenze/ISDT-LICENSE.txt"
+      "testoLicenza": "docs/licenze/ISDT-LICENSE.txt",
+      "cercaAnche": [
+        "medialab.di.unipi.it/wiki/ISDT"
+      ]
     },
     {
       "nome": "Atkinson Hyperlegible",

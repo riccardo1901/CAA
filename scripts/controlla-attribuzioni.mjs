@@ -19,7 +19,7 @@ const luoghi = ["docs/LICENZE-TERZE-PARTI.txt", "ui/src/about.ts", "README.md"].
 
 for (const r of reg.risorse) {
   for (const [p, testo] of luoghi) {
-    if (!testo.includes(r.cerca)) errori.push(`${r.nome}: manca «${r.cerca}» in ${p}`);
+    for (const c of [r.cerca, ...(r.cercaAnche ?? [])]) if (!testo.includes(c)) errori.push(`${r.nome}: manca «${c}» in ${p}`);
   }
   const terze = luoghi[0][1];
   const lic = r.licenza.replace(/\s*[\d.]+$/, "");
