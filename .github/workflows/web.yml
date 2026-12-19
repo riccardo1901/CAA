@@ -76,8 +76,10 @@ jobs:
           key: wasm-bindgen-${{ env.WASM_BINDGEN }}
       - run: wasm-bindgen --version 2>/dev/null | grep -q "${{ env.WASM_BINDGEN }}" || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked --force
       - run: npm install
-      - name: Browser per le prove
-        run: npx playwright install --with-deps chromium
+      - name: Browser per le prove e strumenti per leggere i PDF (pdfinfo, pdftotext, pdfimages)
+        run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
+          npx playwright install --with-deps chromium
       - run: node scripts/web-wasm.mjs
       - run: npm run web:build
       - run: npm run web:controlla
@@ -133,6 +135,7 @@ jobs:
       - run: npm run web:controlla
       - name: Prove della versione web con il lessico vero
         run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils
           npx playwright install --with-deps chromium
           npm run test:web
       - name: Pacchetto del sito e controllo dei limiti del piano gratuito
