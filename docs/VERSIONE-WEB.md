@@ -376,9 +376,9 @@ Ogni milestone si chiude solo quando il criterio è verificato e mostrato, come 
 | **W1 — Motore nel browser** | Estrarre `bridge.rs` in `caa-bridge`; funzione «motore dai byte» (senza `mmap`); modulo `caa-web` con `wasm-bindgen`; CI `cargo check` per `caa-web`, `caa-doc`, `caa-pdf` su `wasm32`. | **Parità completa**: sui 26 testi del corpus, token, pittogrammi, fiducia e motivi identici fra nativo e WebAssembly; test dorati 48/48 e strutture 20/20 anche via WebAssembly; avvio < 300 ms e 200 parole < 50 ms in Chromium (come i criteri di M2/M4); desktop invariato (583 prove verdi, `bridge.rs` con gli stessi 17 test nel nuovo posto). |
 | **W2 — Client web e interfaccia** | `webClient` con worker; `vite --mode web` senza `@tauri-apps`; isolare le chiamate Tauri in `app.ts`/`print.ts`; nascondere biblioteca, scuola, correzioni; riscrivere i testi. | L'editor gira in Chromium con il **motore vero** (frase di prova → simboli corretti); nel pacchetto web non c'è codice Tauri; nuove prove in `tests/web/` verdi; le 583 esistenti e il foglio congelato invariati. |
 | **W3 — Dati e pubblicazione di anteprima** | Pacchetto dati per il web (nomi con impronta, `_headers`, MarkIT se deciso); flusso `web.yml` con cache dei dati; pubblicazione su indirizzo di anteprima. | Anteprima online raggiungibile; **file < 20.000**; nessun file > 25 MiB; intestazioni di sicurezza verificate con una prova; primo caricamento ≤ 4 MB compressi; il flusso gira da zero in CI senza riscaricare i pittogrammi se la cache c'è. |
-| **W4 — Documenti nel browser** | IndexedDB (documenti, memoria, nome, simboli personali); `caa-doc` in WebAssembly; Esporta/Importa `.caa`; promemoria e `storage.persist()`. | Un `.caa` esportato dal web si apre nel desktop e viceversa (prova a due versi, anche con simboli personali); salvataggio automatico e ripristino dopo chiusura forzata; **prova di perdita simulata** (si svuota il browser, si reimporta il `.caa`); tetti di `caa-doc` rispettati. |
+| **W4 — Nessun dato nel browser** *(rivista il 19/12/2026: niente documenti salvati, vedi decisione 9)* | Nessun `IndexedDB`, `localStorage`, cookie; avviso prima di chiudere o ricaricare con testo; «Nuovo testo» e «Cancella tutto»; niente simboli personali/foto; memoria solo di sessione. | **Prova automatica**: dopo una sessione di lavoro completa (scrivere, correggere, esportare in PDF) `localStorage`, `sessionStorage`, `indexedDB.databases()` e i cookie sono vuoti; l'avviso di chiusura compare solo se c'è testo. |
 | **W5 — Stampa e PDF** | `caa-pdf` in WebAssembly; `printNow` web: PDF per tutti, `window.print()` solo su Chromium con piè nel margine; adattare `pdfMac.ts` ai browser. | PDF A4 verticale e orizzontale con **attribuzione ARASAAC su ogni pagina** letta con `pdftotext` in Chromium, Firefox e WebKit (Playwright); prova a mano su Safari/Mac, iPad, tablet Android e Edge; tempi misurati su un tablet; stampe di prova mostrate. |
-| **W6 — Uso senza rete e privacy rafforzata** | Service worker, manifesto «installabile», cache dei file base; opzione «Scarica tutti i simboli» (221 MB); aggiornamento del lessico in sottofondo. | Dopo il primo caricamento il sito si apre e scrive **senza rete**; con il pacchetto completo nessuna richiesta di immagini in uso (provato con il registro delle richieste); l'aggiornamento di versione non rovina i documenti. |
+| **W6 — Uso senza rete** *(rivista: immagini a richiesta, niente «Scarica tutto»)* | Service worker (cache dell'interfaccia, del lessico e dei pittogrammi già visti), manifesto «installabile»; aggiornamento della versione in sottofondo. | Dopo un primo caricamento il sito si apre e scrive **senza rete** con i simboli già visti; un aggiornamento di versione non lascia mai una combinazione incoerente (lessico e motore dello stesso `build_id`). |
 | **W7 — Licenze, informativa, sicurezza** | Informazioni web, piè fisso, cartella `/licenze/`, informativa, «Cancella tutto»; voci in `RISORSE.json`; rigenerare le licenze delle librerie; CSP stretta. | `npm run controlla:attribuzioni` verde con le nuove voci; revisione del testo dell'informativa da parte tua (e DPO se vuoi); prova che il sito non fa nessuna richiesta a host esterni. |
 | **W8 — Prova con le colleghe** | Giro di prova breve sul web (PC, Chromebook, iPad), sul modello di `docs/GIRO-DI-PROVA.md`. | 3–5 colleghe su almeno 3 dispositivi diversi; nessuna perdita di dati; stampa riuscita con attribuzione; difetti trovati corretti o elencati; tua decisione sul lancio pubblico. |
 
@@ -386,19 +386,26 @@ Ogni milestone si chiude solo quando il criterio è verificato e mostrato, come 
 
 ---
 
-## 10. Decisioni che spettano a te
+## 10. Decisioni
 
-Compila (anche solo con una lettera) prima di W1.
+Prese dal Prof. Riccardo Ceo il 19 dicembre 2026 (messaggio in sessione); la numerazione è quella della bozza precedente.
 
-1. **Repository.** Il tuo suggerimento di un repository separato ha senso per isolare il desktop. Il mio consiglio è **restare nello stesso repository** con un ramo di lavoro e le milestone W: l'interfaccia, il motore, i test e il corpus sono gli stessi, e due repository significherebbero due copie da correggere. L'isolamento lo dà il cancello dei 583 test + foglio congelato, e nulla va su `main` senza che tu lo approvi. Se preferisci l'isolamento totale: si può, ma con un costo di manutenzione doppia (rischio R10). **A** stesso repository (consigliato) / **B** repository separato.
-2. **Nome e indirizzo.** `*.workers.dev` (gratis) o dominio proprio (costo annuo, DNS su Cloudflare). Nome del programma sul web.
-3. **ARASAAC.** Scrivere ad ARASAAC prima del lancio pubblico? Consigliato sì. In alternativa, partire con accesso limitato.
-4. **Treebank.** ✅ **Deciso il 19/12/2026: si prova MarkIT per la versione web** (misure: prova uguale, sviluppo +0,6 correzioni per 100 parole). Il desktop resta con ISDT finché non si decide altrimenti. Da rivedere se un corpus di prova più grande dei 6 testi attuali mostrasse una perdita.
-5. **Privacy delle immagini.** Default «a richiesta + informativa» oppure «scarica tutto una volta» (221 MB)? Consiglio: a richiesta come default, con «Scarica tutto» facoltativo.
-6. **Chi pubblica.** Tu a titolo personale o la scuola? (Chi firma l'informativa e risponde ad eventuali richieste.) Serve il parere del DPO?
-7. **Dispositivi.** Perimetro: PC e tablet (consigliato); telefoni no. Safari su iPad sì, con l'avvertenza sulla perdita dei dati (R1)?
-8. **Accesso.** Sito pubblico o riservato (costo/semplicità da verificare)?
-9. **Prima versione senza biblioteca:** confermi?
+| # | Tema | Decisione | Effetto sul piano |
+| --- | --- | --- | --- |
+| 1 | Repository | **Nessun fork** dallo stesso account (GitHub non lo permette). **Si lavora sul ramo `claude/versione-web-analisi`** nello stesso repository; se fare il merge su `main` si decide più avanti. | Nessuna modifica a `main`; le milestone si accumulano sul ramo. |
+| 2 | ARASAAC | **Si parte subito con il lavoro tecnico**; la lettera ad ARASAAC la scrive e la invia l'utente (bozza in `docs/LETTERA-ARASAAC.md`). | Il lancio pubblico resta in attesa della risposta o di una scelta consapevole. |
+| 3 | Account Cloudflare | **Lo crea l'utente quando serve.** | W3 prepara pacchetto e flusso, ma **non può pubblicare** finché non ci sono account e segreti. |
+| 4 | Treebank | **MarkIT per il web** (si prova). Desktop invariato (ISDT). | W3 costruisce il pacchetto web con `tagger.bin` da MarkIT. |
+| 5 | Nome e indirizzo | **Indirizzo gratuito** (`*.workers.dev`) per cominciare. | Nessun dominio da gestire. |
+| 6 | Immagini | **Caricate a richiesta.** | Niente «Scarica tutto» nella prima versione. |
+| 7 | Chi pubblica | Si decide dopo. | Informativa con riferimenti da completare (segnaposto esplicito). |
+| 8 | Dispositivi | **PC e tablet**; telefoni no. | Prove su larghezze da tablet. |
+| 9 | Documenti | **Niente documenti nel browser**: è un'app «di lavoro immediato»: si scrive, si esporta in PDF o si stampa. | **W4 cambia**: niente salvataggio in IndexedDB né in `localStorage`; avviso prima di chiudere con testo non esportato. Niente simboli personali e niente foto nel web (nessuna memoria dove tenerle). La «memoria» resta solo nella sessione. L'esportazione di file `.caa` non entra nella prima versione. |
+| 10 | Accesso | Si decide in seguito. | Il sito nasce pubblico a indirizzo non annunciato. |
+| 11 | Perimetro | **Prima versione senza biblioteca, Drive, correzioni anonime**: uno strumento più semplice. | Come da sezione 6. |
+| 12 | Modo di lavorare | Le milestone W1–W8 si eseguono **di seguito, senza aspettare l'approvazione di ognuna**; ogni milestone è controllata con le prove automatiche e da un **revisore indipendente (Opus)**. I punti che richiedono l'utente (account Cloudflare, lettera ad ARASAAC, prova con le colleghe) restano a lui. | Il rapporto finale elenca ogni controllo, le revisioni e cosa resta da fare a mano. |
+
+Rimangono aperti, e saranno ripresi con l'utente: chi pubblica e firma l'informativa; accesso pubblico o riservato; la risposta di ARASAAC; la decisione di fare il merge su `main`; se usare MarkIT anche nel desktop.
 
 ---
 
