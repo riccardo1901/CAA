@@ -278,3 +278,55 @@ Il revisore ha riprodotto i problemi con prove vere (anche con un proxy che imit
 | 12 | bassa | Frase «Dati e pittogrammi hanno licenze proprie, non commerciali» falsa per MarkIT e Morph-it | **Corretto** |
 
 Nota aperta: `build_id` del lessico è uguale con ISDT e con MarkIT (si calcola dalla morfologia e dai pittogrammi, non dal tagger). Non crea errori (i file hanno l'impronta del contenuto nel nome), ma il numero non distingue i due lessici: lo sapevo dalla misura; non l'ho cambiato per non toccare il formato del desktop.
+
+---
+
+## W8 — Materiali per la prova con le colleghe e riepilogo
+
+**La prova con le colleghe e la pubblicazione non si possono fare da qui** (servono dispositivi veri, un account Cloudflare che ancora non c'è, e persone). Sono pronti:
+
+- [`docs/PUBBLICARE-IL-SITO.md`](PUBBLICARE-IL-SITO.md): account gratuito, gettone con permessi minimi, ambiente GitHub protetto, prima pubblicazione, cosa guardare, come toglierlo, come renderlo pubblico.
+- [`docs/GIRO-DI-PROVA-WEB.md`](GIRO-DI-PROVA-WEB.md): le prove a mano su PC, iPad, Mac, Chromebook, tablet Android, Firefox (scrivere, correggere, PDF e stampa, chiudere, senza rete, privacy, aggiornamento).
+- [`docs/LETTERA-ARASAAC.md`](LETTERA-ARASAAC.md): bozza in italiano e spagnolo (la firma e l'invio sono tuoi).
+
+### Il quadro, in numeri (19/12/2026)
+
+| Misura | Valore |
+| --- | --- |
+| Motore in WebAssembly | 705 KB (253 KB compressi); avvio 20 ms; tutte le 1.440 richieste di parità in 0,5 s; **0 differenze** col motore nativo (cambia solo l'ultima cifra della confidenza, mai una scelta) |
+| PDF in WebAssembly | 3,8 MB (1,05 MB compressi), in un worker usa-e-getta |
+| Lessico del sito (compresso) | 2,6 MB; con interfaccia e motore, **≈ 4,4 MB al primo caricamento** (poi senza rete) |
+| Sito | 14.004 file su 20.000; 230 MB; il file più grosso 3,7 MB su 25 MiB |
+| Prove dell'editor desktop | **475 superate, 108 saltate, 0 fallite** dall'inizio alla fine; il foglio congelato non è mai cambiato |
+| `cargo test --workspace` (compresa l'app Tauri) | 373 prove, 0 fallite; `fmt` e `clippy` (nativo e wasm32) senza avvisi |
+| `caa-eval` | dorati 48/48, strutture 20/20, corpus 6,9 (sviluppo) e 13,4 (prova) **invariati** (desktop con ISDT); con MarkIT (sito) 7,5 e 13,4 |
+| Prove della versione web | server di sviluppo: Chromium 27, Firefox 26, WebKit 26; **sito preparato** con CSP e service worker: Chromium 32, Firefox 31, WebKit 30 |
+| Prove degli script | 19 su 19 |
+| Revisioni indipendenti (Opus) | 6 (W1, W2, W3, W4+W5, W6+W7, e la seconda su W6/W7): ~60 punti trovati, tutti trattati o assegnati; i difetti più seri li ha trovati la revisione, non le mie prove (vedi sotto) |
+
+### Cosa ha trovato la revisione che le mie prove non vedevano (per ricordare perché si fa)
+
+1. La CI sarebbe stata rossa per una mia dimenticanza (W3).
+2. L'uso senza rete su Cloudflare non funzionava dopo la prima visita per i reindirizzamenti 307 (W6): il mio server di prova non li faceva.
+3. Il service worker scambiava l'informativa con l'app senza rete (W6).
+4. Stampando dal menu di Firefox/Safari l'attribuzione ARASAAC non era su ogni pagina (W5).
+5. Il pacchetto poteva uscire con il treebank sbagliato e i crediti giusti (W7).
+6. La versione web scriveva due preferenze in `localStorage`, contro la tua decisione (W2).
+
+### Cosa resta a te (e a nessun altro)
+
+1. **Scrivere ad ARASAAC** (bozza pronta) e decidere in base alla risposta.
+2. **Creare l'account Cloudflare** gratuito e seguire `PUBBLICARE-IL-SITO.md`; guardare con attenzione l'ultimo passo del primo flusso (controlla CSP, `noindex`, `/_headers`): è la parte che non ho potuto provare.
+3. **Completare l'informativa** (chi pubblica, contatti, base giuridica, tempi di conservazione dei registri del fornitore, accordo con il fornitore): con quei segnaposto lo script rifiuta di rendere il sito pubblico.
+4. **Il giro di prova** su dispositivi veri, soprattutto **iPad e Safari** (WebKit su Linux non è Safari su iPad: download del PDF, rete spenta e tocco non sono provati su hardware vero).
+5. Le decisioni aperte: accesso pubblico o riservato; fare il merge su `main` (e come: il ramo tocca `bridge.rs`, `caa-store`, `caa-lexicon-build`, `ui/src/app.ts`, `print/*`, `toolbar.ts`, `sidebar.ts`, `about.ts`); MarkIT anche nel desktop.
+
+### Limiti noti e rischi che restano (detti chiari)
+
+- **Mai provato su Cloudflare vero**: il sito si è provato con un server che ne imita le intestazioni e i reindirizzamenti, e con wrangler non c'è nessuna prova locale. Può esserci una differenza (per esempio come `_headers` tratta `/*` e le regole specifiche, o `Clear-Site-Data`); il controllo dopo la pubblicazione è lì per questo.
+- **Safari/iPad reali non provati**: l'avviso prima di chiudere non esiste su iPad (lo dice il pannello); il download automatico può essere rifiutato (c'è «Scarica il PDF appena creato»).
+- **Senza `skipWaiting`** una nuova versione si attiva solo quando le schede aperte si chiudono: chi tiene una scheda aperta per giorni resta sulla versione vecchia (funziona, ma non si aggiorna).
+- **Il PDF con molti simboli diversi è pesante** (≈ 70 KB di memoria per pittogramma): documenti molto lunghi su tablet lenti possono fallire; il messaggio dice di dividerli.
+- **Instabilità osservata una volta**: in una corsa completa su Firefox una prova di download del PDF è risultata rossa, poi 5 corse e 3 ripetizioni isolate sono state verdi; la causa probabile è la lentezza della macchina (timeout), non è stata riprodotta.
+- Nel sito le immagini si caricano a richiesta: senza rete funzionano solo le **parole già viste** (decisione 6).
+- `build_id` del lessico non distingue ISDT da MarkIT (vedi sopra).
