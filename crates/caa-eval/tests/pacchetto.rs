@@ -15,6 +15,7 @@ fn build_lexicon(out: &Path) {
         raw: fx.join("raw"),
         overrides: fx.join("overrides"),
         out: out.to_path_buf(),
+        treebank: Default::default(),
     })
     .unwrap();
 }

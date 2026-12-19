@@ -5,6 +5,7 @@ target/
 node_modules/
 ui/dist/
 ui/dist-web/
+web/sito/
 
 # Moduli WebAssembly della versione web (si generano con scripts/web-wasm.mjs)
 ui/src/engine/web/pkg/

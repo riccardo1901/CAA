@@ -23,6 +23,7 @@ import { deriveTitle } from "./docs/session";
 import { apriScorciatoie } from "./ui/help";
 import { finestraAperta } from "./ui/dialog";
 import { DIMENSIONI, dimensioneAttuale, impostaDimensione, type Dimensione } from "./ui/dimensione";
+import { leggiLocale, scriviLocale } from "./ui/memoriaLocale";
 
 const SIZES: Array<[string, number]> = [
   ["Piccolo", 45],
@@ -363,12 +364,7 @@ export function createBars(
   // Riquadro attorno a simbolo e parola: una "card" per ogni coppia (prima «Contorna simbolo e parola» nella barra
   // degli strumenti; da M11-5 nella scheda «Pagina»). Vale per il documento; il computer ricorda l'ultima scelta per i
   // documenti nuovi.
-  let cards = false;
-  try {
-    cards = localStorage.getItem("caa.cards") === "1";
-  } catch {
-    /* senza memoria del browser si parte senza contorno */
-  }
+  let cards = leggiLocale("caa.cards") === "1";
   const applyCards = (on: boolean): void => {
     cards = on;
     document.querySelector(".sheet")?.classList.toggle("cards", on);
@@ -377,11 +373,7 @@ export function createBars(
   const setCards = (on: boolean): void => {
     applyCards(on);
     notifyPrefs();
-    try {
-      localStorage.setItem("caa.cards", on ? "1" : "0");
-    } catch {
-      /* non è grave: la scelta vale finché l'app è aperta */
-    }
+    scriviLocale("caa.cards", on ? "1" : "0");
   };
 
   // Dimensione dei simboli: un gruppo a scelta unica.

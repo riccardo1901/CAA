@@ -21,6 +21,7 @@ fn config(out: &Path) -> Config {
         raw: fixtures().join("raw"),
         overrides: fixtures().join("overrides"),
         out: out.to_path_buf(),
+        treebank: Default::default(),
     }
 }
 
@@ -478,4 +479,73 @@ fn intestazioni_con_conteggi_enormi_sono_errori_non_panic() {
             "{counters:?}: {e:?}"
         );
     }
+}
+
+/// MarkIT al posto di ISDT per il tagger (versione web): il file giusto viene letto e la licenza nel manifesto è quella di MarkIT.
+#[test]
+fn treebank_markit_o_isdt_per_il_tagger() {
+    use caa_lexicon_build::pipeline::Treebank;
+    let tmp = tempfile::tempdir().unwrap();
+    let raw = tmp.path().join("raw");
+    std::fs::create_dir_all(raw.join("treebank/markit")).unwrap();
+    // I dati grezzi di prova, copiati; più una frase di addestramento solo nella cartella di MarkIT.
+    let copy = |from: &Path, to: &Path| {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap() {
+            let e = e.unwrap();
+            if e.file_type().unwrap().is_dir() {
+                copy_dir(&e.path(), &to.join(e.file_name()));
+            } else {
+                std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+            }
+        }
+    };
+    fn copy_dir(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap() {
+            let e = e.unwrap();
+            if e.file_type().unwrap().is_dir() {
+                copy_dir(&e.path(), &to.join(e.file_name()));
+            } else {
+                std::fs::copy(e.path(), to.join(e.file_name())).unwrap();
+            }
+        }
+    }
+    copy(&fixtures().join("raw"), &raw);
+    let conllu = "# sent_id = 1\n\
+1\tLa\til\tDET\tRD\t_\t2\tdet\t_\t_\n\
+2\tporta\tporta\tNOUN\tS\t_\t4\tnsubj\t_\t_\n\
+3\tè\tessere\tAUX\tVA\t_\t4\tcop\t_\t_\n\
+4\taperta\taperto\tADJ\tA\t_\t0\troot\t_\tSpaceAfter=No\n\
+5\t.\t.\tPUNCT\tFS\t_\t4\tpunct\t_\t_\n\n";
+    std::fs::write(
+        raw.join("treebank/markit/it_markit-ud-train.conllu"),
+        conllu,
+    )
+    .unwrap();
+    let build = |treebank: Treebank, name: &str| {
+        let out = tmp.path().join(name);
+        run(&Config {
+            raw: raw.clone(),
+            overrides: fixtures().join("overrides"),
+            out: out.clone(),
+            treebank,
+        })
+        .unwrap();
+        out
+    };
+    let markit = build(Treebank::Markit, "out-markit");
+    assert!(markit.join("treebank/tagger.bin").is_file());
+    let manifest = std::fs::read_to_string(markit.join("manifest.json")).unwrap();
+    assert!(
+        manifest.contains("CC BY 4.0 (UD Italian MarkIT)"),
+        "{manifest}"
+    );
+    assert!(!manifest.contains("ISDT"), "{manifest}");
+    // Con ISDT (predefinito) il file di MarkIT non si legge: nessun tagger.
+    let isdt = build(Treebank::Isdt, "out-isdt");
+    assert!(!isdt.join("treebank/tagger.bin").exists());
+    assert_eq!(Treebank::from_name("markit"), Some(Treebank::Markit));
+    assert_eq!(Treebank::from_name("isdt"), Some(Treebank::Isdt));
+    assert_eq!(Treebank::from_name("altro"), None);
 }

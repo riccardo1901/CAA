@@ -2,6 +2,8 @@
 // (19 px). Ingrandisce barre, pannelli e finestre, che sono misurati in rem; il foglio no (le sue misure sono quelle
 // della stampa, in px e mm). Si ricorda su questo computer.
 
+import { leggiLocale, scriviLocale, togliLocale } from "./memoriaLocale";
+
 export type Dimensione = "normale" | "grande" | "molto-grande";
 
 export const DIMENSIONI: Array<[Dimensione, string]> = [
@@ -27,23 +29,14 @@ export function dimensioneAttuale(): Dimensione {
 export function impostaDimensione(d: Dimensione): void {
   attuale = d;
   document.documentElement.style.fontSize = RADICE[d];
-  try {
-    if (d === "normale") localStorage.removeItem(CHIAVE);
-    else localStorage.setItem(CHIAVE, d);
-  } catch {
-    /* senza memoria del browser la scelta vale finché il programma è aperto */
-  }
+  if (d === "normale") togliLocale(CHIAVE);
+  else scriviLocale(CHIAVE, d);
   // Le barre ricontrollano cosa ci sta (la barra degli strumenti, il pannello laterale): basta un ridisegno.
   window.dispatchEvent(new Event("resize"));
 }
 
 /** All'avvio: la dimensione scelta l'ultima volta su questo computer. */
 export function ripristinaDimensione(): void {
-  let d: string | null = null;
-  try {
-    d = localStorage.getItem(CHIAVE);
-  } catch {
-    d = null;
-  }
+  const d = leggiLocale(CHIAVE);
   if (d === "grande" || d === "molto-grande") impostaDimensione(d);
 }

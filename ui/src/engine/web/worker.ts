@@ -13,15 +13,24 @@ interface Manifesto {
 
 const BASE = import.meta.env.BASE_URL;
 let motore: Motore | null = null;
+/** L'avvio si fa una volta sola: una seconda richiesta «init» riceve la stessa risposta (niente due istanze del motore). */
+let avvio: Promise<string> | null = null;
 
+/** Scarica un file del lessico. I file del sito sono compressi con gzip (estensione «.gz»; Cloudflare non comprime i file
+ *  binari generici): si decomprimono qui. Se il server li ha già decompressi da sé (nessuna firma gzip), si usano così. */
 async function scarica(url: string): Promise<Uint8Array> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (!url.endsWith(".gz") || bytes.length < 2 || bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes;
+  const flusso = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")));
+  return new Uint8Array(await flusso.arrayBuffer());
 }
 
 async function avvia(): Promise<string> {
   const iniziato = init({ module_or_path: wasmUrl });
+  // Se il manifesto fallisce prima di `await iniziato`, questo rifiuto non deve restare senza gestore.
+  iniziato.catch(() => undefined);
   const r = await fetch(`${BASE}lessico/manifest.json`, { cache: "no-cache" });
   if (!r.ok) throw new Error(`lessico non raggiungibile (${r.status})`);
   const m = (await r.json()) as Manifesto;
@@ -40,6 +49,8 @@ async function avvia(): Promise<string> {
     testo("lemma_picto"), testo("blocklist"), testo("priors"), f("images", true),
   ]);
   await iniziato;
+  // L'elenco delle immagini è obbligatorio: senza, nessun pittogramma avrebbe l'immagine e nessuno se ne accorgerebbe.
+  if (images.length === 0) throw new Error("nel lessico manca l'elenco delle immagini");
   motore = new Motore(morphFst, lemmasFst, morphFeats, pictoIndex, mwe, tagger, lemmaPicto, blocklist, priors, images);
   return motore.info();
 }
@@ -54,7 +65,10 @@ self.onmessage = async (ev: MessageEvent<Richiesta>) => {
   const r = ev.data;
   try {
     let json: string;
-    if (r.op === "init") json = await avvia();
+    if (r.op === "init") json = await (avvio ??= avvia().catch((e: unknown) => {
+      avvio = null;
+      throw e;
+    }));
     else {
       if (!motore) throw new Error("il motore non è ancora pronto");
       if (r.op === "symbolize") json = motore.symbolize(r.paras, r.policy, r.locks);

@@ -85,3 +85,47 @@ Osservazioni accolte: i «surrogati» isolati (testo tagliato a metà di un'emoj
 | Le richieste del browser | solo `GET` di file del sito; **nessuna parola del testo negli indirizzi**; nessun indirizzo esterno |
 
 Quel che la prova mostra a occhio: la schermata della versione web (barra degli strumenti, pannello «Simbolo» e «Pagina», niente pulsante «Documenti») è la stessa dell'app, senza le parti di archivio.
+
+### Revisione indipendente di W2 (Opus) e come è stata trattata
+
+Il revisore ha eseguito 22 prove Mac (tutte verdi con l'import dinamico di Tauri), ha riprodotto la build desktop su una copia pulita e non ha trovato regressioni gravi sul desktop. Ha trovato però una promessa non mantenuta e vari difetti minori:
+
+| # | Gravità | Punto | Esito |
+| --- | --- | --- | --- |
+| 1 | **alta** | La versione web scriveva in `localStorage` (`caa.cards`, `caa.dimensioneInterfaccia`), contro la decisione «niente dati nel browser» | **Corretto**: tutto l'accesso passa da `ui/src/ui/memoriaLocale.ts`, che nel web non legge né scrive niente; **prova automatica** (`localStorage`, `sessionStorage`, IndexedDB, cookie, Cache: tutti vuoti dopo aver usato le impostazioni che il desktop ricorda); il controllo del pacchetto ora vieta anche le parole `localStorage`, `indexedDB`, `document.cookie`… |
+| 2 | media | In stampa, fuori da Chromium, l'attribuzione ARASAAC non è su ogni pagina | **Previsto in W5** (PDF per tutti i browser). **Il sito non si pubblica prima di W5** |
+| 3 | media | Testi falsi nella versione web (pannello di stampa: «Anteprima», «Microsoft Print to PDF», «WebView2», casella del nome inutile; «Informazioni»: «cartella del programma», «funziona senza Internet», ISDT al posto di MarkIT) | **Stampa: W5. Informazioni e licenze: W7.** Elenco completo in fondo a questa sezione |
+| 4 | media-bassa | La catena di avvio desktop è più fragile (se l'ascolto della chiusura fallisce, il motore non parte) | **Corretto**: l'ascolto non blocca più l'avvio; se l'import fallisce, avviso e non foglio vuoto |
+| 5 | media-bassa | Espressione regolare con «lookbehind» in `pulito()`: errore di sintassi su iPad con Safari < 16.4, proprio quelli che usano il ripiego | **Corretto**: ciclo con `charCodeAt` |
+| 6 | bassa | Senza lessico compare la scheda «Memoria» | **Corretto** |
+| 7 | bassa | File facoltativi mancanti accettati in silenzio (elenco immagini, tagger) | **Corretto**: elenco immagini obbligatorio e non vuoto nel worker; `mwe`, `tagger` e `images` obbligatori nel pacchetto del sito |
+| 8 | bassa | Robustezza del worker (avvio doppio, rifiuti non gestiti, worker lasciato vivo se l'avvio fallisce) | **Corretto** (avvio una sola volta; `chiudi()`; rifiuto gestito; guardia su `info`) |
+| 9 | bassa | `BASE_URL` relativo romperebbe i percorsi | **Documentato**: il sito sta alla radice del suo indirizzo (vale per `*.workers.dev`) |
+| 10 | media-bassa | Il controllo del pacchetto aveva falsi negativi (`new URL("https://…")`, `sendBeacon`, indirizzi in variabili, CSS senza virgolette) | **Corretto e provato**: ora si cercano tutti gli indirizzi con un elenco di eccezioni ammesse (solo testo nelle schermate «Informazioni»), le API di memoria e di rete; 12 prove con pacchetti finti, una per ogni caso del revisore; e le prove girano anche sul **sito preparato** con le sue intestazioni |
+| 11 | bassa | Prove web deboli | **Rafforzate**: «Nessun simbolo»/«Automatico» cambiano proprio quel simbolo; alternative vere con i dati veri; il testo non viene spedito nemmeno dopo clic e ricerca; server sempre nuovo, mai uno rimasto da prima; riconoscimento dei dati veri sul percorso reale |
+
+Testi da correggere in W5/W7 (elenco del revisore, per non perderli): `print/panel.ts:143-160` (note su Anteprima, «Microsoft Print to PDF», WebView2, casella del nome), `about.ts:21` (ISDT → MarkIT), `about.ts:24` («cartella del programma»), `about.ts:26` («funziona senza Internet… documenti e correzioni sul tuo computer»), `ui/help.ts:34` («Documenti»), `ui/licenze-dipendenze.json` (mostra i crate desktop).
+
+---
+
+## W3 — Pacchetto dati, intestazioni di sicurezza, flusso di pubblicazione
+
+### Cosa è stato fatto
+
+- **`caa-lexicon-build --treebank markit`** (nuova opzione; predefinito `isdt`, quindi il desktop non cambia): addestra il tagger su MarkIT e scrive nel manifesto la licenza giusta («CC BY 4.0 (UD Italian MarkIT)»). Prova automatica; misura rifatta con questa strada: **corpus sviluppo 7,5 (146/1945), prova 13,4 (86/643)**, uguale a quella dell'analisi.
+- **`scripts/web-pacchetto.mjs`** → `web/sito`: interfaccia, lessico con l'**impronta del contenuto nel nome** (`lessico/f/morph.dbde6b3def00.fst.gz`) e un `manifest.json` che si ricontrolla a ogni apertura (così arriva un aggiornamento), 13.947 pittogrammi in `/img/`, testi delle licenze in `/licenze/`, `_headers`, `robots.txt`. Il lessico è **già compresso con gzip** e il worker lo decomprime: Cloudflare **non comprime `application/octet-stream`** (pagina [Compression](https://developers.cloudflare.com/speed/optimization/content/compression/), 25/11/2026), quindi senza questo passo i file binari viaggerebbero in 9,5 MB invece di 2,6 MB.
+- **Intestazioni** (`_headers`, 5 regole su 100 consentite): CSP stretta (`default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; … frame-ancestors 'none'`, nessun indirizzo esterno), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, `X-Frame-Options`, cache di un anno per i file con impronta, `must-revalidate` per l'elenco e un mese per i pittogrammi. **Senza `--pubblico` il sito non si lascia indicizzare** (robots.txt e `X-Robots-Tag`) finché non risponde ARASAAC.
+- **Controllo dei limiti del piano gratuito** nello script (errore oltre 20.000 file o 25 MiB per file; avviso oltre 18.000).
+- **`web/wrangler.jsonc`**: solo file statici, nessun codice.
+- **`.github/workflows/web.yml`**: lavoro «prove» (WebAssembly, pacchetto, prove con il lessico di prova) e lavoro «sito» (dati veri con la **stessa cache** dell'installer, lessico con MarkIT, parità nativo ↔ WebAssembly, prove con il lessico vero, pacchetto, limiti, artifact e, **solo se si accende «pubblica» e ci sono i segreti**, la pubblicazione con `wrangler`). Non è stato possibile eseguirlo su GitHub da qui: il file è controllato come YAML e i suoi passi sono stati eseguiti a mano uno per uno in locale.
+- **`scripts/web-servi.mjs`**: serve `web/sito` applicando `_headers` come Cloudflare, per provare il sito PREPARATO (CSP, cache) in un browser vero.
+
+### Controlli (19/12/2026)
+
+| Controllo | Esito |
+| --- | --- |
+| Sito preparato con i dati veri e MarkIT | **13.992 file** (70% dei 20.000), **225 MB**, il file più grosso 1,4 MB (limite 25 MiB), lessico 2,6 MB compresso |
+| Prove sul sito preparato, servito con le sue intestazioni (`CAA_WEB_SITO=web/sito`) | **13 su 13**: la CSP vera non blocca niente (nessuna violazione), le cache sono giuste, `robots`/`X-Robots-Tag` presenti |
+| La prova della CSP si accorge se la CSP è sbagliata | **Sì**: togliendo `'wasm-unsafe-eval'` le prove falliscono |
+| Prove dello script del pacchetto (`npm run test:web:script`) | 15 su 15 |
+| `cargo test`/`clippy`/`fmt` (nativo e wasm32) | verdi |

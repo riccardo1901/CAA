@@ -42,17 +42,36 @@ test("la frase vera dà gli stessi simboli del desktop (solo con i dati veri)", 
   expect(stili.join(" ")).toMatch(/5579\.webp.*7034\.webp.*6889\.webp/);
 });
 
-test("clic su un simbolo: alternative e cambio del simbolo", async ({ page }) => {
+test("clic su un simbolo: «Nessun simbolo» e «Automatico» cambiano proprio quel simbolo", async ({ page }) => {
   await apri(page);
   await page.keyboard.type(TESTO);
   await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
-  const prima = await simboli(page).first().evaluate((e) => (e as HTMLElement).style.getPropertyValue("--img"));
-  await simboli(page).first().click();
+  const n = await simboli(page).count();
+  const parola = simboli(page).first();
+  const testo = (await parola.textContent()) ?? "";
+  await parola.click();
   const pannello = page.locator(".side-pane");
   await expect(pannello.locator(".pm-head")).toBeVisible();
-  // «Nessun simbolo» toglie il simbolo dalla parola scelta.
   await pannello.getByRole("button", { name: "Nessun simbolo" }).click();
-  await expect.poll(async () => simboli(page).first().evaluate((e) => (e as HTMLElement).style.getPropertyValue("--img")).catch(() => "")).not.toBe(prima);
+  // Quella parola non ha più il simbolo (le altre sì); «Automatico» lo riporta.
+  await expect.poll(async () => simboli(page).count()).toBe(n - 1);
+  await expect(page.locator(".ProseMirror .w", { hasText: testo }).first()).not.toHaveAttribute("style", /--img/);
+  await page.locator(".ProseMirror .w", { hasText: testo }).first().click();
+  await pannello.getByRole("button", { name: "Automatico" }).click();
+  await expect.poll(async () => simboli(page).count()).toBe(n);
+});
+
+test("le alternative del motore si scelgono con un clic (solo con i dati veri)", async ({ page }) => {
+  test.skip(!REALI, "serve il lessico vero (data/build)");
+  await apri(page);
+  await page.keyboard.type("Il pesce nuota nel mare.");
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await page.locator(".ProseMirror .w", { hasText: "pesce" }).click();
+  const celle = page.locator(".side-pane .pm-sec-alt .pm-cell");
+  await expect(celle.first()).toBeVisible({ timeout: 10_000 });
+  const prima = await page.locator(".ProseMirror .w", { hasText: "pesce" }).getAttribute("style");
+  await celle.first().click();
+  await expect.poll(async () => page.locator(".ProseMirror .w", { hasText: "pesce" }).getAttribute("style")).not.toBe(prima);
 });
 
 test("la ricerca libera trova pittogrammi", async ({ page }) => {
@@ -96,7 +115,11 @@ test("il testo non viene mai spedito: le richieste sono solo file del sito (GET)
   page.on("request", (r) => richieste.push({ metodo: r.method(), corpo: r.postData(), url: r.url() }));
   await apri(page);
   await page.keyboard.type(`${TESTO} Frase segreta del bambino Marco.`);
-  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await simboli(page).first().click();
+  await page.getByRole("searchbox", { name: "Cerca un simbolo" }).fill("ape");
+  await expect(page.locator(".side-pane .pm-grid .pm-cell").first()).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(500);
   expect(richieste.every((r) => r.metodo === "GET" && r.corpo === null)).toBe(true);
   // Nemmeno negli indirizzi: le richieste sono solo file del sito (lessico, immagini per numero), mai parole del testo.
   expect(richieste.some((r) => /segreta|bambino|Marco/i.test(decodeURIComponent(r.url)))).toBe(false);
@@ -115,4 +138,25 @@ test("un'immagine che manca non rompe la pagina", async ({ page }) => {
   await page.keyboard.type(TESTO);
   await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1);
   await expect(page.getByText("Il motore non è attivo")).toHaveCount(0);
+});
+
+test("nessun dato resta nel browser: niente localStorage, sessionStorage, IndexedDB, cookie, Cache", async ({ page }) => {
+  await apri(page);
+  await page.keyboard.type(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  // Si usano le impostazioni che nell'app desktop si ricordano: dimensione dell'interfaccia e riquadro attorno ai simboli.
+  await page.getByRole("button", { name: "Altro", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Molto grande" }).click();
+  await page.locator(".app-header").getByRole("button", { name: "Stampa…" }).click();
+  await page.locator(".page-panel").getByLabel("Riquadro attorno a simbolo e parola").check();
+  await simboli(page).first().click();
+  await page.waitForTimeout(500);
+  const stato = await page.evaluate(async () => ({
+    local: Object.keys(localStorage),
+    session: Object.keys(sessionStorage),
+    db: (await indexedDB.databases()).map((d) => d.name),
+    cache: await caches.keys(),
+    cookie: document.cookie,
+  }));
+  expect(stato).toEqual({ local: [], session: [], db: [], cache: [], cookie: "" });
 });

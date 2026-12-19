@@ -10,6 +10,7 @@ import { schema } from "../editor/schema";
 import type { DocClient, DocEntry, LibEntry, LibraryClient, OpenedDoc, SavePayload } from "../engine/client";
 import type { OriginalBar } from "./originalbar";
 import type { LexBar } from "./lexbar";
+import { leggiLocale, scriviLocale } from "../ui/memoriaLocale";
 import { COMPLETE_TABLE, DEFAULT_PRINT, sanitizePrefs, type DocPrefs } from "./prefs";
 
 /** Si sta per lasciare un documento che non si è salvato. */
@@ -96,16 +97,12 @@ export function originalUpdate(entries: LibEntry[], origin: { id: string; rev: n
 const ignoreKey = (id: string): string => `caa.ignore-original.${id}`;
 
 function ignoredRev(id: string): number {
-  try {
-    return Number(localStorage.getItem(ignoreKey(id)) ?? 0) || 0;
-  } catch {
-    return 0;
-  }
+  return Number(leggiLocale(ignoreKey(id)) ?? 0) || 0;
 }
 
 function ignoreRev(id: string, rev: number): void {
   try {
-    localStorage.setItem(ignoreKey(id), String(rev));
+    scriviLocale(ignoreKey(id), String(rev));
   } catch {
     /* non è grave: l'avviso ricompare */
   }

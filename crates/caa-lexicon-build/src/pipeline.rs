@@ -27,6 +27,41 @@ use crate::overrides::{OverrideTexts, Overrides};
 use crate::report::{self, ImageReport};
 use crate::tagger_build::build_tagger;
 
+/// Il treebank che addestra il tagger (`treebank/tagger.bin`). ISDT è quello dell'app desktop (CC BY-NC-SA 3.0, con la frase
+/// «for research purposes only» nel suo `LICENSE.txt`); MarkIT (CC BY 4.0) è quello della versione web.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Treebank {
+    #[default]
+    Isdt,
+    Markit,
+}
+
+impl Treebank {
+    pub fn from_name(s: &str) -> Option<Self> {
+        match s {
+            "isdt" => Some(Treebank::Isdt),
+            "markit" => Some(Treebank::Markit),
+            _ => None,
+        }
+    }
+
+    /// Il file di addestramento dentro `data/raw`.
+    fn train_file(self) -> &'static str {
+        match self {
+            Treebank::Isdt => "treebank/isdt/it_isdt-ud-train.conllu",
+            Treebank::Markit => "treebank/markit/it_markit-ud-train.conllu",
+        }
+    }
+
+    /// La licenza scritta nel manifesto accanto a `tagger.bin`.
+    fn license(self) -> &'static str {
+        match self {
+            Treebank::Isdt => "CC BY-NC-SA 3.0 (UD Italian ISDT)",
+            Treebank::Markit => "CC BY 4.0 (UD Italian MarkIT)",
+        }
+    }
+}
+
 pub struct Config {
     /// Cartella dei dati grezzi (`data/raw`).
     pub raw: PathBuf,
@@ -34,6 +69,8 @@ pub struct Config {
     pub overrides: PathBuf,
     /// Cartella di uscita (`data/build`).
     pub out: PathBuf,
+    /// Treebank per il tagger (predefinito ISDT).
+    pub treebank: Treebank,
 }
 
 pub struct Summary {
@@ -134,12 +171,13 @@ fn link_images(from: &Path, to: &Path) -> Result<usize, String> {
     Ok(n)
 }
 
-/// Treebank di addestramento (`data/raw/treebank/isdt/it_isdt-ud-train.conllu`), se presente.
+/// Treebank di addestramento (`data/raw/treebank/<isdt|markit>/…-train.conllu`), se presente.
 fn build_treebank_tagger(
     raw: &Path,
+    treebank: Treebank,
     build_id: u64,
 ) -> Result<Option<crate::tagger_build::TaggerBuild>, String> {
-    let train = raw.join("treebank/isdt/it_isdt-ud-train.conllu");
+    let train = raw.join(treebank.train_file());
     let text = match fs::read_to_string(&train) {
         Ok(t) => t,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -237,7 +275,7 @@ pub fn run(cfg: &Config) -> Result<Summary, String> {
 
     // Tagger: statistiche dal treebank di addestramento (facoltativo: senza, il motore sceglie le
     // letture con la regola fissa di M4).
-    let tagger = build_treebank_tagger(&cfg.raw, build_id)?;
+    let tagger = build_treebank_tagger(&cfg.raw, cfg.treebank, build_id)?;
 
     // Scrittura.
     let files: Vec<(&str, &Vec<u8>, &str)> = vec![
@@ -354,7 +392,7 @@ pub fn run(cfg: &Config) -> Result<Summary, String> {
         }),
         "tagger": tagger.as_ref().map(|t| json!({
             "path": "treebank/tagger.bin", "bytes": t.bytes.len(), "sha256": sha256_hex(&t.bytes),
-            "license": "CC BY-NC-SA 3.0 (UD Italian ISDT)",
+            "license": cfg.treebank.license(),
             "sentences": t.stats.sentences, "tokens": t.stats.tokens, "forms": t.stats.forms,
         })),
         "images": { "path": "arasaac/images", "format": "webp 500 px", "license": "CC BY-NC-SA 4.0 (ARASAAC)" },

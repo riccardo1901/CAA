@@ -8,13 +8,29 @@ type Risposta = { id: number; ok: true; result: unknown } | { id: number; ok: fa
 /** Il testo senza «surrogati» isolati (restano da un taglio a metà di un'emoji): JSON li scriverebbe in un modo che il motore rifiuta. */
 function pulito(t: string): string {
   const w = (t as string & { toWellFormed?: () => string }).toWellFormed;
-  return typeof w === "function" ? w.call(t) : t.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "\ufffd");
+  if (typeof w === "function") return w.call(t);
+  // Ripiego per i browser senza `toWellFormed` (iPad con Safari < 16.4: niente espressioni regolari con «lookbehind»).
+  let out = "";
+  for (let i = 0; i < t.length; i++) {
+    const c = t.charCodeAt(i);
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const n = t.charCodeAt(i + 1);
+      if (n >= 0xdc00 && n <= 0xdfff) {
+        out += t[i] + t[i + 1];
+        i++;
+      } else out += "\ufffd";
+    } else if (c >= 0xdc00 && c <= 0xdfff) out += "\ufffd";
+    else out += t[i];
+  }
+  return out;
 }
 const parapulito = (p: ParaReq): ParaReq => ({ ...p, text: pulito(p.text) });
 
 export interface WebClient extends EngineClient {
   /** Si risolve quando il lessico è scaricato e il motore pronto; si rifiuta se il lessico non è raggiungibile. */
   pronto: Promise<EngineInfo>;
+  /** Chiude il worker. */
+  chiudi(): void;
 }
 
 export function webClient(): WebClient {
@@ -67,14 +83,19 @@ export function webClient(): WebClient {
     });
   };
   /** Il motore è pronto (si ricrea se il worker si era fermato). */
-  const avvia = (): Promise<EngineInfo> =>
-    (info ??= chiama<{ tagger: boolean; expressions: boolean; lexicon: string }>({ op: "init" }).then(
+  const avvia = (): Promise<EngineInfo> => {
+    if (info) return info;
+    const p: Promise<EngineInfo> = chiama<{ tagger: boolean; expressions: boolean; lexicon: string }>({ op: "init" }).then(
       (i) => ({ ok: true, dir: null, error: null, tagger: i.tagger, expressions: i.expressions, lexicon: i.lexicon }),
       (e: Error) => {
-        info = null;
+        // Solo se nel frattempo non è già ripartita un'altra avvio.
+        if (info === p) info = null;
         throw e;
       },
-    ));
+    );
+    info = p;
+    return p;
+  };
   const pronto = avvia();
   // Nessuno deve restare con un rifiuto non gestito se l'avvio fallisce (l'avviso lo mostra l'interfaccia).
   pronto.catch(() => undefined);
@@ -84,6 +105,13 @@ export function webClient(): WebClient {
   return {
     web: true,
     pronto,
+    /** Libera il worker (e la memoria del lessico): si usa quando l'avvio fallisce e non si riprova. */
+    chiudi: () => {
+      svuota(new Error("il motore è stato chiuso"));
+      worker?.terminate();
+      worker = null;
+      info = null;
+    },
     symbolize: async (paras: ParaReq[], policy: Policy, locks: LockReq[]) => {
       await avvia();
       return chiama<TokenDto[][]>({ op: "symbolize", paras: j(paras.map(parapulito)), policy, locks: j(locks) });

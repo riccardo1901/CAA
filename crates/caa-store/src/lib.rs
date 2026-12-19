@@ -137,6 +137,7 @@ mod tests {
             raw: fx.join("raw"),
             overrides: fx.join("overrides"),
             out: out.to_path_buf(),
+            treebank: Default::default(),
         })
         .unwrap();
     }
@@ -214,6 +215,7 @@ mod tests {
             raw: fx.join("raw"),
             overrides: ov.path().to_path_buf(),
             out: b.path().to_path_buf(),
+            treebank: Default::default(),
         })
         .unwrap();
         // Indice dei pittogrammi della build B dentro la cartella della build A.

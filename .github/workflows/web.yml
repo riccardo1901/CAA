@@ -1,0 +1,151 @@
+name: Sito web (Cloudflare)
+
+# La versione web dell'editor: motore e PDF in WebAssembly, sito di soli file statici (docs/VERSIONE-WEB.md).
+#  - «prove»: senza i dati veri (rapido): WebAssembly, costruzione, controllo del pacchetto, prove con il lessico di prova.
+#  - «sito»: con i dati veri (stessa cache dei dati dell'installer): parità col motore nativo, pacchetto, limiti di Cloudflare,
+#    e, solo se si chiede «pubblica» e ci sono i segreti dell'account Cloudflare, la pubblicazione.
+# La pubblicazione NON parte da sola: serve «Run workflow» con «pubblica» acceso, e i segreti CLOUDFLARE_API_TOKEN e
+# CLOUDFLARE_ACCOUNT_ID nelle impostazioni del repository (l'account gratuito lo crea il Prof. Ceo).
+
+on:
+  workflow_dispatch:
+    inputs:
+      pubblica:
+        description: "Pubblica il sito su Cloudflare (servono i segreti dell'account)"
+        type: boolean
+        default: false
+      pubblico:
+        description: "Consenti l'indicizzazione dai motori di ricerca (da accendere solo dopo la risposta di ARASAAC)"
+        type: boolean
+        default: false
+      versione_dati:
+        description: "Cambia questo numero per riscaricare i dati da ARASAAC, Morph-it! e UD invece di usare la copia in cache"
+        default: "1"
+  push:
+    paths:
+      - ".github/workflows/web.yml"
+      - "ui/**"
+      - "crates/caa-web/**"
+      - "crates/caa-web-pdf/**"
+      - "crates/caa-bridge/**"
+      - "crates/caa-engine/**"
+      - "scripts/web-*"
+      - "web/**"
+      - "tests/web/**"
+      - "playwright.web.config.ts"
+      - "vite.config.ts"
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  WASM_BINDGEN: "0.2.130"
+
+jobs:
+  prove:
+    name: Prove — WebAssembly, pacchetto, editor con il motore vero (dati di prova)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Strumento che prepara i moduli WebAssembly (stessa versione della libreria)
+        uses: actions/cache@v5
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ env.WASM_BINDGEN }}
+      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked
+      - run: npm install
+      - name: Browser per le prove
+        run: npx playwright install --with-deps chromium
+      - run: node scripts/web-wasm.mjs
+      - run: npm run web:build
+      - run: npm run web:controlla
+      - name: Prove dello script del pacchetto
+        run: npm run test:web:script
+      - name: Prove della versione web (motore vero, lessico di prova)
+        run: npm run test:web
+
+  sito:
+    name: Sito — con i dati veri, parità, pacchetto, limiti
+    needs: prove
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ env.WASM_BINDGEN }}
+      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked
+      - run: npm install
+      # Gli stessi dati grezzi (e la stessa cache) dell'installer: i 14.000 pittogrammi non si riscaricano a ogni pubblicazione.
+      - name: Cache dei dati grezzi
+        id: cache-raw
+        uses: actions/cache/restore@v5
+        with:
+          path: data/raw
+          key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
+      - run: node scripts/fetch-arasaac-keywords.mjs
+      - run: node scripts/fetch-arasaac-images.mjs
+      - run: node scripts/fetch-morphit.mjs
+      - run: node scripts/fetch-treebank.mjs
+      - name: Salva la cache dei dati grezzi
+        if: steps.cache-raw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: data/raw
+          key: dati-grezzi-${{ inputs.versione_dati || '1' }}-${{ hashFiles('scripts/fetch-*.mjs', 'scripts/lib.mjs') }}
+      - name: Lessico per il web (tagger addestrato su MarkIT, CC BY 4.0)
+        run: cargo run --release -p caa-lexicon-build -- --treebank markit
+      - name: Parità fra il motore nativo e quello WebAssembly (corpus, politiche, scelte, alternative, ricerca)
+        run: node scripts/web-parita.mjs
+      - run: node scripts/web-wasm.mjs
+      - run: npm run web:build
+      - run: npm run web:controlla
+      - name: Prove della versione web con il lessico vero
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:web
+      - name: Pacchetto del sito e controllo dei limiti del piano gratuito
+        run: node scripts/web-pacchetto.mjs ${{ inputs.pubblico && '--pubblico' || '' }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: sito-web
+          path: web/sito
+          retention-days: 14
+          compression-level: 1
+          if-no-files-found: error
+      - name: Pubblica su Cloudflare
+        if: ${{ inputs.pubblica && env.CF_TOKEN != '' && env.CF_ACCOUNT != '' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy --config web/wrangler.jsonc
+      - name: Pubblicazione richiesta ma account non configurato
+        if: ${{ inputs.pubblica && (env.CF_TOKEN == '' || env.CF_ACCOUNT == '') }}
+        run: |
+          echo "::warning::Pubblicazione richiesta, ma mancano i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID: il sito è stato solo preparato (artifact «sito-web»)."

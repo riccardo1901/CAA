@@ -7,6 +7,7 @@ import { SIMPLE_SYMBOLS, setSymbols, symbolCount } from "./editor/symbols";
 import { emptyDoc, sampleDoc } from "./sample";
 import { replaceDocument } from "./app";
 import { tastiVisibili } from "./ui/piattaforma";
+import { leggiLocale, scriviLocale } from "./ui/memoriaLocale";
 
 const SIZES: Array<[string, number]> = [
   ["Piccolo", 45],
@@ -27,14 +28,14 @@ const MANUAL: Array<[string, string, string]> = [
 type Verdict = "" | "ok" | "ko";
 const results: Record<string, Verdict> = {};
 try {
-  Object.assign(results, JSON.parse(localStorage.getItem("caa-m3-risultati") ?? "{}"));
+  Object.assign(results, JSON.parse(leggiLocale("caa-m3-risultati") ?? "{}"));
 } catch {
   /* senza memoria locale il pannello funziona lo stesso */
 }
 
 function saveResults(): void {
   try {
-    localStorage.setItem("caa-m3-risultati", JSON.stringify(results));
+    scriviLocale("caa-m3-risultati", JSON.stringify(results));
   } catch {
     /* ignora */
   }

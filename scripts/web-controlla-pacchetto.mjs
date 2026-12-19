@@ -18,14 +18,24 @@ const tutti = [];
 const problemi = [];
 const testuali = tutti.filter((f) => /\.(js|css|html|json|webmanifest)$/.test(f));
 const VIETATI = ["__TAURI_INTERNALS__", "stampa_pdf", "stampa_nativa", "tauri.localhost", "ipc.localhost", "picto://", "plugin:event|", "convertFileSrc"];
+// Decisione 9 (docs/VERSIONE-WEB.md): niente dati nel browser. Il pacchetto non deve nemmeno contenere il codice che li scrive.
+const MEMORIE = ["localStorage", "sessionStorage", "indexedDB", "document.cookie", "caches.open", "openDatabase"];
+// Altri modi di fare una richiesta: tutti devono passare per i file del sito (`connect-src 'self'` lo impone, ma meglio non averli).
+const RETE = ["WebSocket(", "EventSource(", "XMLHttpRequest", "sendBeacon", "RTCPeerConnection"];
+// Indirizzi che possono comparire come TESTO nell'interfaccia (schermata «Informazioni», licenze) e non vengono mai caricati.
+// Qualsiasi altro nome di sito nei file è un errore: si controlla che sia davvero solo testo e poi si aggiunge qui.
+const AMMESSI = new Set([
+  "www.w3.org", "w3.org", "arasaac.org", "www.arasaac.org", "creativecommons.org", "sslmit.unibo.it",
+  "universaldependencies.org", "lucide.dev", "medialab.di.unipi.it",
+  "prosemirror.net", // messaggio di errore di ProseMirror (testo, mai caricato)
+]);
 for (const f of testuali) {
   const t = readFileSync(f, "utf8");
-  for (const v of VIETATI) if (t.includes(v)) problemi.push(`${path.relative(dir, f)}: contiene «${v}» (codice dell'app desktop)`);
-  // Indirizzi assoluti: solo quelli di documentazione che compaiono nei testi delle licenze o nelle librerie (commenti) sono
-  // ammessi se non sono caricati; qui si cercano gli usi veri in fetch/import/src.
-  for (const m of t.matchAll(/(?:fetch|import|importScripts|src=|href=|url)\s*\(?\s*["'`](https?:)?\/\/[^"'`\s)]+/g)) {
-    if (/w3\.org\/(1999|2000)/.test(m[0])) continue;
-    problemi.push(`${path.relative(dir, f)}: possibile richiesta esterna: ${m[0].slice(0, 80)}`);
+  const rel = path.relative(dir, f);
+  for (const v of [...VIETATI, ...MEMORIE, ...RETE]) if (t.includes(v)) problemi.push(`${rel}: contiene «${v}»`);
+  for (const m of t.matchAll(/(?:https?:)?\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})(?::\d+)?(?=[/"'`)\s?#]|$)/gi)) {
+    const host = m[1].toLowerCase();
+    if (!AMMESSI.has(host)) problemi.push(`${rel}: indirizzo esterno non ammesso: ${m[0]}`);
   }
 }
 if (!tutti.some((f) => /worker-.*\.js$/.test(f))) problemi.push("manca il worker del motore");

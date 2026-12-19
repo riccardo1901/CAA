@@ -1,0 +1,10 @@
+// Pubblicazione su Cloudflare (piano gratuito): solo file statici, nessun codice. `node scripts/web-pacchetto.mjs` prepara la
+// cartella ./sito; poi `npx wrangler deploy --config web/wrangler.jsonc` (lo fa il flusso .github/workflows/web.yml).
+// Il nome decide l'indirizzo gratuito <nome>.<account>.workers.dev; se è già preso, cambiarlo qui.
+{
+  "name": "editor-caa",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./sito"
+  }
+}

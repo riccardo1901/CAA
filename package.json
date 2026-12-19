@@ -14,7 +14,9 @@
     "web:build": "tsc --noEmit && vite build --mode web",
     "web:controlla": "node scripts/web-controlla-pacchetto.mjs",
     "web:parita": "node scripts/web-parita.mjs",
-    "test:web": "playwright test -c playwright.web.config.ts"
+    "test:web": "playwright test -c playwright.web.config.ts",
+    "web:pacchetto": "node scripts/web-pacchetto.mjs",
+    "test:web:script": "node --test scripts/web-pacchetto.test.mjs scripts/web-controlla-pacchetto.test.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

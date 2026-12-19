@@ -98,7 +98,7 @@ function enterEngineMode(client: EngineClient | null, info: EngineInfo | null): 
     () => (session ? void session.newDocument(exampleDoc()) : confirmReplace(() => exampleDoc())()),
   );
   bars.collegaPannello(pannello); // la scheda «Pagina» (M11-5): le impostazioni di stampa accanto al foglio
-  if (!client?.web) attachMemoryTab(pannello); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
+  if (!__CAA_WEB__ && !client?.web) attachMemoryTab(pannello); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
   // Per le prove automatiche: le preferenze del documento (stampa, contorno, dimensione) senza passare dai pulsanti,
   // che in M11 cambiano posto. Nessun effetto per il docente.
   Object.assign((window as unknown as { caaProto: object }).caaProto, { getPrefs: bars.getPrefs, setPrefs: bars.setPrefs, setAuthor: bars.setAuthor });
@@ -264,24 +264,29 @@ export function startApp(mount: HTMLElement): void {
       (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
     );
   } else if (inTauri()) {
-    void import("./engine/tauri").then(async (t) => {
-      // Alla chiusura della finestra il programma salva quello che c'è da salvare e poi esce (se non risponde,
-      // esce da solo dopo pochi secondi).
-      await t.finestra.onCloseRequest(async () => {
-        // La pagina risponde subito (niente uscita forzata), salva con calma e, se non riesce, chiede conferma.
-        await t.finestra.closeAck().catch(() => undefined);
-        const leave = session ? await session.prepareClose().catch(() => false) : true;
-        if (leave) await t.finestra.exitApp();
-      });
-      t.engineInfo().then(
-        (info) => {
-          enterEngineMode(info.ok ? t.tauriClient() : null, info);
-          // All'avvio un documento vuoto, pronto per scrivere.
-          session?.startFresh();
-        },
-        (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
-      );
-    });
+    void import("./engine/tauri").then(
+      (t) => {
+        // Alla chiusura della finestra il programma salva quello che c'è da salvare e poi esce (se non risponde,
+        // esce da solo dopo pochi secondi). Se l'ascolto non parte, il motore si avvia lo stesso (come prima).
+        t.finestra
+          .onCloseRequest(async () => {
+            // La pagina risponde subito (niente uscita forzata), salva con calma e, se non riesce, chiede conferma.
+            await t.finestra.closeAck().catch(() => undefined);
+            const leave = session ? await session.prepareClose().catch(() => false) : true;
+            if (leave) await t.finestra.exitApp();
+          })
+          .catch((e: unknown) => console.error("chiusura della finestra non collegata:", e));
+        t.engineInfo().then(
+          (info) => {
+            enterEngineMode(info.ok ? t.tauriClient() : null, info);
+            // All'avvio un documento vuoto, pronto per scrivere.
+            session?.startFresh();
+          },
+          (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
+        );
+      },
+      (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
+    );
   }
 
   // Interfaccia per i test automatici.

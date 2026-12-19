@@ -39,6 +39,7 @@ fn fixture_dir() -> tempfile::TempDir {
         raw: fx.join("raw"),
         overrides: fx.join("overrides"),
         out: tmp.path().to_path_buf(),
+        treebank: Default::default(),
     })
     .unwrap();
     tmp

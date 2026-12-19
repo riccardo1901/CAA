@@ -19,6 +19,7 @@ export function avviaWeb(root: HTMLElement, entra: (client: EngineClient | null,
     },
     (e: unknown) => {
       finito();
+      client.chiudi();
       entra(null, {
         ok: false,
         dir: null,

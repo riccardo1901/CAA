@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 // Prove della versione web (W2…): l'editor con il motore VERO in WebAssembly, servito da `vite --mode web`.
@@ -9,7 +10,12 @@ import { defineConfig } from "@playwright/test";
 const PORTA = Number(process.env.CAA_PORTA_WEB ?? 1422);
 const reali = existsSync("data/build/manifest.json");
 const dati = process.env.CAA_WEB_DATA ?? (reali ? "data/build" : execFileSync("node", ["scripts/web-dati-prova.mjs"], { encoding: "utf8" }).trim());
-process.env.CAA_WEB_REALI = dati === "data/build" ? "1" : "0";
+process.env.CAA_WEB_REALI = path.resolve(dati) === path.resolve("data/build") ? "1" : "0";
+
+// Con `CAA_WEB_SITO=web/sito` si prova il sito PREPARATO (scripts/web-pacchetto.mjs) con le sue intestazioni (CSP, cache),
+// servito da scripts/web-servi.mjs, invece del server di sviluppo.
+const sito = process.env.CAA_WEB_SITO;
+if (sito) process.env.CAA_WEB_REALI = existsSync(`${sito}/img/5579.webp`) ? "1" : "0";
 
 export default defineConfig({
   testDir: "tests/web",
@@ -20,10 +26,11 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORTA}`, viewport: { width: 1280, height: 900 }, trace: "off" },
   webServer: {
     // Il modulo WebAssembly si costruisce prima (scripts/web-wasm.mjs); in CI lo fa un passo a parte.
-    command: `npx vite --mode web --port ${PORTA} --strictPort`,
+    command: sito ? `node scripts/web-servi.mjs ${sito} ${PORTA}` : `npx vite --mode web --port ${PORTA} --strictPort`,
     env: { CAA_WEB_DATA: dati },
     url: `http://localhost:${PORTA}`,
-    reuseExistingServer: !process.env.CI,
+    // Mai un server rimasto da prima: potrebbe servire altri dati.
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });
