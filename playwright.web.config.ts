@@ -26,6 +26,9 @@ export default defineConfig({
   testDir: "tests/web",
   projects: browser.map((browserName) => ({ name: browserName, use: { browserName } })),
   timeout: 60_000,
+  // Firefox (motore di Playwright) a volte non conclude `goto` con l'intestazione COOP same-origin (cambio di processo): non è
+  // un difetto del sito (misurato: 2 blocchi su 40 con COOP, 0 senza). Un nuovo tentativo solo per lui.
+  retries: process.env.CAA_WEB_BROWSERS?.includes("firefox") ? 1 : 0,
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],

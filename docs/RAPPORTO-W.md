@@ -330,3 +330,8 @@ Nota aperta: `build_id` del lessico è uguale con ISDT e con MarkIT (si calcola 
 - **Instabilità osservata una volta**: in una corsa completa su Firefox una prova di download del PDF è risultata rossa, poi 5 corse e 3 ripetizioni isolate sono state verdi; la causa probabile è la lentezza della macchina (timeout), non è stata riprodotta.
 - Nel sito le immagini si caricano a richiesta: senza rete funzionano solo le **parole già viste** (decisione 6).
 - `build_id` del lessico non distingue ISDT da MarkIT (vedi sopra).
+
+## Seconda revisione Opus di W6/W7 — esito e correzioni
+
+Nessuna regressione grave. Corretto: (1) il service worker non ricrea più cache dopo «Cancella» anche se il browser lo riavvia (scrive solo se la cache del programma esiste); (2) un nuovo tentativo per Firefox nelle prove (COOP fa bloccare `goto` nel motore di Playwright, non è un difetto del sito); (4) risposta reindirizzata già letta e intestazioni di codifica; (6) il controllo del tagger MarkIT avviene prima di cancellare la cartella di uscita; (7) nuovi tentativi nel controllo post-pubblicazione; (9) frase sui cookie dell'informativa più precisa.
+Da sapere, non corretto: in Firefox le prove «senza rete» passano anche senza cache (falso positivo noto); su Safari «Cancella» resta non provato; per prendere una versione nuova bisogna chiudere tutte le schede del sito; «Privacy» e «Licenze» non funzionano senza rete; krilla e la libreria standard di Rust senza avviso di copyright nel file licenze.

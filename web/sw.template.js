@@ -24,7 +24,10 @@ let fermato = false;
  *  browser la rifiuta se la dà a una navigazione. Si ricostruisce senza quel segno (stessi byte, stesse intestazioni). */
 async function pulita(risposta) {
   if (!risposta.redirected) return risposta;
-  return new Response(await risposta.blob(), { status: risposta.status, statusText: risposta.statusText, headers: risposta.headers });
+  const intestazioni = new Headers(risposta.headers);
+  intestazioni.delete("content-encoding");
+  intestazioni.delete("content-length");
+  return new Response(await risposta.blob(), { status: risposta.status, statusText: risposta.statusText, headers: intestazioni });
 }
 
 self.addEventListener("install", (evento) => {
@@ -62,6 +65,9 @@ function salva(evento, nomeCache, chiave, risposta, massimo) {
   evento.waitUntil(
     (async () => {
       try {
+        // Dopo «Cancella» la cache del programma non c'è più: il service worker, anche se riavviato dal browser (lo stop in
+        // memoria si perde), non deve ricrearne altre.
+        if (!(await caches.has(CACHE_APP))) return;
         const cache = await caches.open(nomeCache);
         await cache.put(chiave, risposta);
         if (massimo) {
@@ -78,8 +84,9 @@ function salva(evento, nomeCache, chiave, risposta, massimo) {
 async function reteConRitorno(evento, richiesta, chiave) {
   try {
     const risposta = await fetch(richiesta);
-    if (risposta.ok) salva(evento, CACHE_APP, chiave, (await pulita(risposta)).clone());
-    return risposta;
+    const r = await pulita(risposta);
+    if (r.ok) salva(evento, CACHE_APP, chiave, r.clone());
+    return r;
   } catch (errore) {
     const salvata = await caches.match(chiave, { cacheName: CACHE_APP });
     if (salvata) return salvata;

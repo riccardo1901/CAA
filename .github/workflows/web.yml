@@ -190,10 +190,10 @@ jobs:
           set -eu
           [ -n "$URL" ] || { echo "::error::l'indirizzo della pubblicazione non è arrivato da wrangler: controllare a mano il sito (CSP, X-Robots-Tag)"; exit 1; }
           echo "Controllo $URL"
-          H=$(curl -fsSI "$URL/")
+          H=$(curl -fsSI --retry 6 --retry-delay 10 --retry-all-errors "$URL/")
           echo "$H" | grep -qi '^content-security-policy:.*wasm-unsafe-eval' || { echo "::error::manca la CSP sul sito pubblicato: toglierlo dalla rete e controllare web/sito/_headers"; exit 1; }
           if [ "$PUBBLICO" != "true" ]; then echo "$H" | grep -qi '^x-robots-tag:.*noindex' || { echo "::error::manca X-Robots-Tag: noindex"; exit 1; }; fi
-          curl -fsS "$URL/lessico/manifest.json" | grep -q '"schema": *1'
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "$URL/lessico/manifest.json" | grep -q '"schema": *1'
           if curl -fsS -o /dev/null "$URL/_headers" 2>/dev/null; then echo "::error::il file _headers è visibile pubblicamente"; exit 1; fi
           echo "Sito pubblicato e controllato."
       - name: Pubblicazione richiesta ma account non configurato

@@ -170,6 +170,11 @@ export async function costruisci({ dati, ui, out, pubblico, testiLicenze = false
   if (!existsSync(path.join(dati, "manifest.json"))) throw new Error(`manca il lessico in ${dati} (cargo run --release -p caa-lexicon-build -- --treebank markit)`);
   if (!existsSync(path.join(ui, "index.html"))) throw new Error(`manca l'interfaccia in ${ui} (npm run web:build)`);
   controllaUscita(out, { dati, ui, cwd: process.cwd() });
+  // Prima di toccare la cartella di uscita: dati col tagger sbagliato (ISDT) non devono lasciare un sito pubblicabile.
+  const licTagger = String(JSON.parse(readFileSync(path.join(dati, "manifest.json"), "utf8")).tagger?.license ?? "");
+  if (!/MarkIT/.test(licTagger)) {
+    throw new Error(`il tagger dei dati (${dati}) non è addestrato su MarkIT (licenza dichiarata: «${licTagger || "nessun tagger"}»): per il sito ricostruire con «caa-lexicon-build --treebank markit»`);
+  }
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   copiaCartella(ui, out);
