@@ -405,7 +405,7 @@ Prese dal Prof. Riccardo Ceo il 19 dicembre 2026 (messaggio in sessione); la num
 | 11 | Perimetro | **Prima versione senza biblioteca, Drive, correzioni anonime**: uno strumento più semplice. | Come da sezione 6. |
 | 12 | Modo di lavorare | Le milestone W1–W8 si eseguono **di seguito, senza aspettare l'approvazione di ognuna**; ogni milestone è controllata con le prove automatiche e da un **revisore indipendente (Opus)**. I punti che richiedono l'utente (account Cloudflare, lettera ad ARASAAC, prova con le colleghe) restano a lui. | Il rapporto finale elenca ogni controllo, le revisioni e cosa resta da fare a mano. |
 
-Rimangono aperti, e saranno ripresi con l'utente: chi pubblica e firma l'informativa; accesso pubblico o riservato; la risposta di ARASAAC; la decisione di fare il merge su `main`; se usare MarkIT anche nel desktop.
+**Aggiornamento (dicembre 2026): ARASAAC ha dato l'ok** (comunicato a voce dall'utente) alla pubblicazione online e al programma desktop, e ha confermato la licenza CC BY-NC-SA 4.0. Restano le condizioni di sempre: non commerciale, nessuna pubblicità, attribuzione su ogni pagina. Rimangono aperti, e saranno ripresi con l'utente: chi pubblica e firma l'informativa; accesso pubblico o riservato; la decisione di fare il merge su `main`; se usare MarkIT anche nel desktop.
 
 ---
 
