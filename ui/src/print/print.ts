@@ -170,8 +170,9 @@ export function registraPdfPronto(f: (url: string, nome: string) => void): void 
 /** Un errore del PDF in parole semplici. */
 export function messaggioErrorePdf(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
-  if (/\b404\b|Failed to fetch dynamically imported module|Importing a module script failed/i.test(m)) {
-    return "È uscita una nuova versione del sito: ricarica la pagina e riprova.";
+  if (/\b404\b|Failed to fetch dynamically imported module|Importing a module script failed|nuova versione/i.test(m)) {
+    // Il testo non è salvato da nessuna parte: prima di ricaricare lo si copia.
+    return "È uscita una nuova versione del sito. Copia il testo (Ctrl+A, poi Ctrl+C), ricarica la pagina e incollalo (Ctrl+V): poi crea di nuovo il PDF.";
   }
   if (/unreachable|out of memory|memory access|allocation|RangeError|troppe pagine|troppi elementi/i.test(m)) {
     return "Il documento è troppo grande per questo dispositivo: dividilo in più parti (per esempio una o due pagine alla volta) e crea un PDF per ognuna.";

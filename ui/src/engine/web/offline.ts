@@ -10,15 +10,20 @@ export function registraServiceWorker(): void {
   else window.addEventListener("load", avvia, { once: true });
 }
 
-/** Cancella quello che il sito ha tenuto nel browser: service worker e copie dei file. Il testo scritto non c'entra (non è mai salvato). */
+/** Cancella quello che il sito ha tenuto nel browser: il service worker (prima lo si ferma, così la pagina aperta non ricrea le copie),
+ *  le cache dei file e dei pittogrammi, e (Chrome, Edge, Firefox) la copia temporanea normale del browser e i dati del sito, chiesti con la
+ *  risposta di `cancella.txt` (intestazione `Clear-Site-Data`). Il testo scritto non c'entra: non è mai salvato. */
 export async function cancellaDatiDelSito(): Promise<{ registrazioni: number; cache: number }> {
   let registrazioni = 0;
   let cache = 0;
   if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.controller?.postMessage({ tipo: "ferma" });
     for (const r of await navigator.serviceWorker.getRegistrations()) if (await r.unregister()) registrazioni++;
   }
   if ("caches" in window) {
     for (const nome of await caches.keys()) if (nome.startsWith("caa-") && (await caches.delete(nome))) cache++;
   }
+  // Fuori dal sito vero (sviluppo) il file non c'è: nessun problema.
+  await fetch(`${import.meta.env.BASE_URL}cancella.txt`, { cache: "no-store" }).catch(() => undefined);
   return { registrazioni, cache };
 }

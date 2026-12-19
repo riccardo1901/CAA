@@ -54,7 +54,7 @@ export async function creaPdfWeb(doc: DocumentoPdf): Promise<Blob> {
         if (ev.data.ok) ok(ev.data.bytes);
         else err(new Error(ev.data.error));
       };
-      w.onerror = (ev) => err(new Error(ev.message || "il modulo del PDF si è fermato"));
+      w.onerror = (ev) => err(new Error(ev.message || "il modulo del PDF non si è caricato: potrebbe essere uscita una nuova versione del sito"));
       w.postMessage({ doc: JSON.stringify(doc), chiavi: imm.chiavi, offset: imm.offset, blob: imm.blob }, [imm.blob.buffer]);
     });
     return new Blob([bytes as BlobPart], { type: "application/pdf" });

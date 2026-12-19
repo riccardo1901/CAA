@@ -41,8 +41,3 @@ test("la fonte dei pittogrammi e il collegamento alla privacy stanno sempre in f
   await expect(fondo).toContainText("CC BY-NC-SA");
   await expect(fondo.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/informativa.html");
 });
-
-test("la pagina della privacy c'è e dice che il testo non lascia il dispositivo", async ({ page, baseURL }) => {
-  const r = await page.request.get(`${baseURL}/informativa.html`).catch(() => null);
-  test.skip(!r || r.status() !== 200, "l'informativa è nel pacchetto del sito (CAA_WEB_SITO), non nel server di sviluppo");
-});

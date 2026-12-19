@@ -148,17 +148,33 @@ jobs:
           retention-days: 14
           compression-level: 1
           if-no-files-found: error
-      # I segreti stanno solo qui, nei passi che li usano: non nell'ambiente di `npm install`, dei build script o dei test.
+
+  # La pubblicazione è un lavoro a parte, con l'«ambiente» GitHub `cloudflare`: i segreti dell'account stanno SOLO lì (non sono segreti
+  # del repository, che qualunque flusso su qualunque ramo potrebbe leggere) e l'ambiente può chiedere un'approvazione e ammettere
+  # solo certi rami (Settings → Environments → cloudflare). Parte solo a mano («Run workflow» con «pubblica» acceso).
+  pubblica:
+    name: Pubblica su Cloudflare (solo a mano)
+    needs: sito
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: cloudflare
+    steps:
+      - uses: actions/checkout@v5
+      - name: Il sito preparato dal lavoro «sito» (già controllato)
+        uses: actions/download-artifact@v7
+        with:
+          name: sito-web
+          path: web/sito
       - name: Ci sono i segreti dell'account Cloudflare?
         id: cf
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica }}
         env:
           T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: echo "ok=$([ -n "$T" ] && [ -n "$A" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Pubblica su Cloudflare
         id: deploy
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica && steps.cf.outputs.ok == 'true' }}
+        if: ${{ steps.cf.outputs.ok == 'true' }}
         uses: cloudflare/wrangler-action@v3
         with:
           wranglerVersion: "4.20.0"
@@ -181,6 +197,6 @@ jobs:
           if curl -fsS -o /dev/null "$URL/_headers" 2>/dev/null; then echo "::error::il file _headers è visibile pubblicamente"; exit 1; fi
           echo "Sito pubblicato e controllato."
       - name: Pubblicazione richiesta ma account non configurato
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica && steps.cf.outputs.ok != 'true' }}
+        if: ${{ steps.cf.outputs.ok != 'true' }}
         run: |
-          echo "::warning::Pubblicazione richiesta, ma mancano i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID: il sito è stato solo preparato (artifact «sito-web»)."
+          echo "::warning::Pubblicazione richiesta, ma mancano i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID nell'ambiente «cloudflare»: il sito è stato solo preparato (artifact «sito-web»)."

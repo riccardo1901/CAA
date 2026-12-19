@@ -78,6 +78,14 @@ test("«Cancella i file tenuti da questo sito» toglie service worker e cache", 
   await expect.poll(() => page.evaluate(async () => (await caches.keys()).some((k) => k.startsWith("caa-app-"))), { timeout: 20_000 }).toBe(true);
   await page.getByRole("button", { name: "Informazioni e crediti" }).click();
   await page.getByRole("button", { name: "Cancella i file tenuti da questo sito" }).click();
-  await expect(page.getByText(/Fatto: alla prossima apertura/)).toBeVisible();
-  expect(await page.evaluate(async () => ({ cache: await caches.keys(), sw: (await navigator.serviceWorker.getRegistrations()).length }))).toEqual({ cache: [], sw: 0 });
+  await expect(page.getByText(/Fatto: la prossima volta/)).toBeVisible();
+  const stato = (): Promise<{ cache: string[]; sw: number }> => page.evaluate(async () => ({ cache: await caches.keys(), sw: (await navigator.serviceWorker.getRegistrations()).length }));
+  expect(await stato()).toEqual({ cache: [], sw: 0 });
+  // La pagina aperta era controllata dal service worker: dopo «Cancella» non deve ricreare le copie (prima lo faceva) quando si usa ancora.
+  await page.locator(".about-dialog").getByRole("button", { name: "Chiudi" }).click();
+  await page.locator(".ProseMirror").click();
+  await page.keyboard.insertText(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(800);
+  expect(await stato(), "dopo aver usato ancora il programma").toEqual({ cache: [], sw: 0 });
 });

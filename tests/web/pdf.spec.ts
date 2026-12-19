@@ -216,7 +216,7 @@ test("iPad (piattaforma «MacIntel» con tocco, niente piè di pagina nel margin
   const f = await scarica(page, "Crea il PDF");
   expect(normalizza(testoPagina(f, 1))).toContain(ATTRIBUZIONE_INTERA);
   // Il link «Scarica il PDF» (un nuovo tocco, dove il download automatico può essere rifiutato) compare.
-  await expect(page.locator(".page-panel").getByRole("button", { name: "Scarica il PDF" })).toBeVisible();
+  await expect(page.locator(".page-panel").getByRole("button", { name: "Scarica il PDF appena creato" })).toBeVisible();
 });
 
 test("l'avviso prima di chiudere: la stampa annullata non conta, il testo scritto mentre il PDF si prepara resta da esportare", async ({ page, browserName }) => {

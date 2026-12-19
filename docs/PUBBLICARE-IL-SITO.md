@@ -18,21 +18,22 @@ Cosa serve **da te** perché il sito vada online. Il resto (costruzione, control
 
 ## 2. Creare il «gettone» (API token) con permessi minimi
 
-1. In Cloudflare: **My Profile → API Tokens → Create Token**.
-2. ⚠ Scegli il modello **«Edit Cloudflare Workers»** (o crea un token personalizzato con il solo permesso *Workers Scripts: Edit* sul tuo account). Non dare permessi di più.
+1. In Cloudflare: **My Profile → API Tokens → Create Token → Create Custom Token**.
+2. ⚠ Permessi: **Account → Workers Scripts → Edit**, e basta (il modello «Edit Cloudflare Workers» dà molto di più: KV, R2, route… non servono). Limita il token al **tuo account** e metti una **scadenza** (per esempio 6 mesi).
 3. Copia il gettone: **si vede una volta sola**. Non incollarlo in chat, e-mail o file.
 
-## 3. Metterlo in GitHub come segreto
+## 3. Metterlo in GitHub, in un «ambiente» protetto
 
-1. Nel repository su GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
-2. Crea due segreti: `CLOUDFLARE_API_TOKEN` (il gettone) e `CLOUDFLARE_ACCOUNT_ID` (l'Account ID).
-3. I segreti li usano solo due passi del flusso, e solo quando premi «Run workflow» con «pubblica» acceso (non a ogni modifica).
+1. Nel repository su GitHub: **Settings → Environments → New environment**, nome esatto: **`cloudflare`**.
+2. Dentro l'ambiente: **Deployment branches and tags → Selected branches** e scegli solo il ramo da cui si pubblica (oggi `claude/versione-web-analisi`; poi `main`). Se vuoi anche una conferma ogni volta: **Required reviewers** → te.
+3. Sempre dentro l'ambiente, **Environment secrets → Add secret**: `CLOUDFLARE_API_TOKEN` (il gettone) e `CLOUDFLARE_ACCOUNT_ID` (l'Account ID). **Non** metterli fra i «Repository secrets»: quelli li può leggere qualunque flusso su qualunque ramo.
+4. I segreti li legge solo il lavoro «Pubblica su Cloudflare», che parte solo a mano («Run workflow» con «pubblica» acceso).
 
 ## 4. La prima pubblicazione
 
 1. In GitHub: **Actions → «Sito web (Cloudflare)» → Run workflow**, scegli il ramo, accendi **«Pubblica il sito su Cloudflare»**, lascia **spento** «Consenti l'indicizzazione».
-2. Il flusso scarica i dati (la prima volta ~20 minuti: i 14.000 pittogrammi; poi usa la copia in cache), costruisce, controlla, e pubblica.
-3. ⚠ **Guarda l'ultimo passo, «Controllo del sito pubblicato»**: verifica che il sito abbia davvero la CSP e `noindex`, e che `/_headers` non sia scaricabile. Se è rosso, il sito è già online senza quelle protezioni: **toglilo subito** (Cloudflare → Workers & Pages → `editor-caa` → Settings → Delete) e scrivi qui. È la verifica che non ho potuto fare io.
+2. Il flusso scarica i dati (la prima volta ~20 minuti: i 14.000 pittogrammi; poi usa la copia in cache), costruisce, controlla (lavoro «Sito»), e poi pubblica (lavoro «Pubblica su Cloudflare», che usa l'ambiente `cloudflare`).
+3. ⚠ **Guarda l'ultimo passo, «Controllo del sito pubblicato»**: verifica che il sito abbia davvero la CSP e `noindex`, e che `/_headers` non sia scaricabile. Se è rosso, il sito è già online senza quelle protezioni: **toglilo subito** — la via più leggera è disattivare l'indirizzo workers.dev (Cloudflare → Workers & Pages → `editor-caa` → Settings → Domains & Routes → disattiva `workers.dev`); in alternativa Settings → Delete — e scrivi qui. È la verifica che non ho potuto fare io.
 4. L'indirizzo compare nei messaggi del flusso. Aprilo e fai il «giro di prova» (`docs/GIRO-DI-PROVA-WEB.md`).
 
 ## 5. Quando vorrai renderlo pubblico

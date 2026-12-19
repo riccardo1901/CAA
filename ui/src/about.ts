@@ -39,7 +39,7 @@ export function crediti(): Array<[string, string]> {
     if (k.startsWith("Disambiguazione")) {
       return ["Disambiguazione (treebank MarkIT)", "UD Italian MarkIT (Universal Dependencies): Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli, Fondazione Bruno Kessler. Licenza CC BY 4.0. Da citare: Paccosi, Palmero Aprosio, Tonelli (2022), «It is MarkIT That is New: An Italian Treebank of Marked Constructions», CLiC-it 2021. Dai testi si ricavano solo frequenze aggregate."];
     }
-    if (k === "Programma") return [k, "Il codice è MIT OR Apache-2.0. Dati e pittogrammi hanno licenze proprie, non commerciali: i testi completi sono nella cartella «licenze» del sito (collegamenti qui sotto)."];
+    if (k === "Programma") return [k, "Il codice è MIT OR Apache-2.0. I pittogrammi ARASAAC sono CC BY-NC-SA (non commerciale); gli altri dati e le librerie hanno ciascuno la propria licenza. I testi completi sono nella cartella «licenze» del sito (collegamenti qui sotto)."];
     if (k === "Uso") return [k, "Programma gratuito e non commerciale, senza pubblicità. Il testo che scrivi resta nel tuo browser: non viene inviato a nessun server né salvato, e il sito non usa cookie né statistiche. I PDF e le stampe con pittogrammi ARASAAC restano con licenza CC BY-NC-SA: non si possono usare a scopo commerciale."];
     return [k, v];
   });
@@ -87,14 +87,14 @@ function webSezione(): HTMLElement {
     return a;
   };
   const p = el("p", "about-links");
-  p.append(link("Informativa sulla privacy", "/informativa.html"), " · ", link("Testi delle licenze", "/licenze/LICENZE-TERZE-PARTI.txt"), " · ", link("Elenco delle librerie", "/licenze/LICENZE-DIPENDENZE-WEB.txt"));
+  p.append(link("Informativa sulla privacy", "/informativa.html"), " · ", link("Testi delle licenze", "/licenze/LICENZE-TERZE-PARTI.txt"), " · ", link("Elenco delle librerie", "/licenze/LICENZE-DIPENDENZE-WEB.txt"), " · ", link("Licenze delle librerie", "/licenze/LICENZE-DIPENDENZE-TESTI.txt"));
   const pulisci = el("button", "", "Cancella i file tenuti da questo sito");
   pulisci.type = "button";
   const esito = el("span", "about-esito");
   esito.setAttribute("role", "status");
   pulisci.addEventListener("click", () => {
     void cancellaDatiDelSito().then(
-      (r) => (esito.textContent = r.cache + r.registrazioni > 0 ? " Fatto: alla prossima apertura il sito riscarica i file." : " Non c'era niente da cancellare."),
+      (r) => (esito.textContent = r.cache + r.registrazioni > 0 ? " Fatto: la prossima volta il sito riscarica i file. Se usi Safari, per togliere anche la copia temporanea delle immagini usa le impostazioni del browser (dati dei siti)." : " Non c'era niente da cancellare."),
       () => (esito.textContent = " Non sono riuscito a cancellare: usa le impostazioni del browser (dati dei siti)."),
     );
   });

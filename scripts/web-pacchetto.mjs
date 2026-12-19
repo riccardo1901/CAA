@@ -49,6 +49,8 @@ export function intestazioni({ pubblico }) {
     regola("/lessico/f/*", [["Cache-Control", "public, max-age=31536000, immutable"], ["Cross-Origin-Resource-Policy", "same-origin"]]),
     // L'elenco dei file del lessico si ricontrolla a ogni apertura: è così che arriva un aggiornamento.
     regola("/lessico/manifest.json", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
+    // Chi preme «Cancella i file tenuti da questo sito» chiede questo file: il browser svuota cache e dati del sito.
+    regola("/cancella.txt", [["Clear-Site-Data", '"cache", "storage"'], ["Cache-Control", "no-store"]]),
     // Il service worker e l'elenco dell'app si ricontrollano sempre: è così che il browser scopre una versione nuova.
     regola("/sw.js", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
     regola("/manifest.webmanifest", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
@@ -131,7 +133,8 @@ export function scriviServiceWorker(out, radice) {
     }
   };
   for (const cartella of ["assets", "lessico", "icone"]) if (existsSync(path.join(out, cartella))) aggiungi(path.join(out, cartella), `/${cartella}/`);
-  const precarica = ["/", "/index.html", "/manifest.webmanifest", ...url];
+  // «/» e non «/index.html»: Cloudflare risponde a `/index.html` con un reindirizzamento (307 verso «/»).
+  const precarica = ["/", "/manifest.webmanifest", ...url];
   const h = createHash("sha256");
   for (const u of precarica) {
     const file = path.join(out, u === "/" ? "index.html" : u.slice(1));
@@ -143,24 +146,27 @@ export function scriviServiceWorker(out, radice) {
   return { versione, file: precarica.length };
 }
 
-/** Le licenze pubblicate devono corrispondere ai dati pubblicati: se il tagger del manifesto è addestrato su MarkIT, nel sito ci sono il
- *  testo di MarkIT e la citazione nei crediti, e NON quello di ISDT (che non si usa); se è ISDT, il contrario. */
+/** Il sito usa il tagger addestrato su MarkIT (CC BY 4.0), MAI su ISDT (la cui licenza dice «for research purposes only»): se i dati
+ *  sono di un'altra origine, o se nel sito finisce quella frase, si ferma tutto. Controlla anche che le licenze pubblicate siano
+ *  quelle giuste per i dati. */
 export function controllaLicenzeDelTagger(dati, out) {
   const m = JSON.parse(readFileSync(path.join(dati, "manifest.json"), "utf8"));
   const lic = String(m.tagger?.license ?? "");
+  if (!/MarkIT/.test(lic)) {
+    throw new Error(`il tagger dei dati (${dati}) non è addestrato su MarkIT (licenza dichiarata: «${lic || "nessun tagger"}»): per il sito ricostruire con «caa-lexicon-build --treebank markit»`);
+  }
   const terze = readFileSync(path.join(out, "licenze/LICENZE-TERZE-PARTI.txt"), "utf8");
-  const ha = (f) => existsSync(path.join(out, "licenze", f));
-  if (/MarkIT/.test(lic)) {
-    if (!ha("MarkIT-LICENSE.txt")) throw new Error("il tagger è addestrato su MarkIT ma nel sito manca licenze/MarkIT-LICENSE.txt");
-    if (!/MarkIT/.test(terze)) throw new Error("il tagger è addestrato su MarkIT ma LICENZE-TERZE-PARTI.txt non lo cita");
-    // ISDT non si usa nel sito: il suo testo (con «research purposes only») non si pubblica.
-    rmSync(path.join(out, "licenze/ISDT-LICENSE.txt"), { force: true });
-  } else if (/ISDT/.test(lic)) {
-    if (!ha("ISDT-LICENSE.txt")) throw new Error("il tagger è addestrato su ISDT ma nel sito manca licenze/ISDT-LICENSE.txt");
+  if (!existsSync(path.join(out, "licenze/MarkIT-LICENSE.txt"))) throw new Error("manca licenze/MarkIT-LICENSE.txt");
+  if (!/MarkIT/.test(terze)) throw new Error("LICENZE-TERZE-PARTI.txt del sito non cita MarkIT");
+  // ISDT non si usa nel sito: il suo testo non si pubblica e nessun file di licenza pubblicato deve dire «research purposes».
+  rmSync(path.join(out, "licenze/ISDT-LICENSE.txt"), { force: true });
+  for (const f of readdirSync(path.join(out, "licenze"))) {
+    const t = readFileSync(path.join(out, "licenze", f), "utf8");
+    if (/research purposes/i.test(t) && f !== "LICENZE-DIPENDENZE-TESTI.txt") throw new Error(`licenze/${f} contiene «research purposes»: è la clausola di ISDT, che il sito non usa`);
   }
 }
 
-export function costruisci({ dati, ui, out, pubblico }) {
+export async function costruisci({ dati, ui, out, pubblico, testiLicenze = false }) {
   if (!existsSync(path.join(dati, "manifest.json"))) throw new Error(`manca il lessico in ${dati} (cargo run --release -p caa-lexicon-build -- --treebank markit)`);
   if (!existsSync(path.join(ui, "index.html"))) throw new Error(`manca l'interfaccia in ${ui} (npm run web:build)`);
   controllaUscita(out, { dati, ui, cwd: process.cwd() });
@@ -197,10 +203,26 @@ export function costruisci({ dati, ui, out, pubblico }) {
   const lic = path.join(radice, "docs/licenze");
   if (!existsSync(lic)) throw new Error(`mancano i testi delle licenze (${lic})`);
   copiaCartella(lic, path.join(out, "licenze"));
-  for (const f of ["docs/LICENZE-TERZE-PARTI.txt", "docs/LICENZE-DIPENDENZE-WEB.txt"]) {
-    if (!existsSync(path.join(radice, f))) throw new Error(`manca ${f}`);
-    copia(path.join(radice, f), path.join(out, "licenze", path.basename(f)));
+  // L'elenco delle risorse del SITO (non quello dell'app: lì il tagger è ISDT) col nome di sempre, più i testi del codice.
+  const dacopiare = [
+    ["docs/LICENZE-TERZE-PARTI-WEB.txt", "LICENZE-TERZE-PARTI.txt"],
+    ["docs/LICENZE-DIPENDENZE-WEB.txt", "LICENZE-DIPENDENZE-WEB.txt"],
+    ["LICENSE-MIT", "LICENSE-MIT.txt"],
+    ["LICENSE-APACHE", "LICENSE-APACHE.txt"],
+  ];
+  for (const [da, a] of dacopiare) {
+    if (!existsSync(path.join(radice, da))) throw new Error(`manca ${da}`);
+    copia(path.join(radice, da), path.join(out, "licenze", a));
   }
+  if (testiLicenze) {
+    // I testi di licenza e gli avvisi di copyright di tutte le librerie (MIT, BSD, Unicode… chiedono di riportarli).
+    const { libreriePerWeb, raccogliTestiLicenze } = await import("./licenze-dipendenze-web.mjs");
+    const r = raccogliTestiLicenze(libreriePerWeb());
+    writeFileSync(path.join(out, "licenze/LICENZE-DIPENDENZE-TESTI.txt"), r.testo);
+  }
+  // «Cancella i file tenuti da questo sito»: questa risposta chiede al browser (Chrome, Edge, Firefox) di svuotare anche la sua cache
+  // normale e i dati del sito (vedi la regola in `_headers`); dove non è supportato (Safari) restano la cancellazione di service worker e cache.
+  writeFileSync(path.join(out, "cancella.txt"), "Questa risposta chiede al browser di cancellare i dati del sito.\n");
 
   // App installabile e uso senza rete: manifesto, icone (l'icona del programma, di Prof. Riccardo Ceo) e service worker.
   if (existsSync(path.join(radice, "web/manifest.webmanifest"))) {
@@ -230,7 +252,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const ui = path.resolve(arg("--ui", "ui/dist-web"));
   const out = path.resolve(arg("--out", "web/sito"));
   const pubblico = process.argv.includes("--pubblico");
-  const r = costruisci({ dati, ui, out, pubblico });
+  const r = await costruisci({ dati, ui, out, pubblico, testiLicenze: true });
   const c = controllaLimiti(out);
   console.log(`Sito in ${path.relative(process.cwd(), out)}: ${c.files} file (${(c.totale / 1e6).toFixed(1)} MB), ${r.immagini} pittogrammi, il più grosso ${c.piuGrande.file} (${(c.piuGrande.size / 1024).toFixed(0)} KB)`);
   console.log(`Lessico ${r.manifesto.build_id}; indicizzazione ${pubblico ? "consentita" : "vietata (X-Robots-Tag: noindex)"}`);

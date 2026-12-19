@@ -1,0 +1,76 @@
+EDITOR CAA IN SIMBOLI — VERSIONE WEB: RISORSE E LICENZE DI TERZI
+================================================================
+Questo è l'elenco per il SITO (versione web). L'app per Windows e Mac ha il suo elenco (docs/LICENZE-TERZE-PARTI.txt nel repository):
+la differenza è il treebank del tagger (il sito usa MarkIT). Il sito è gratuito e non commerciale, senza pubblicità.
+Le licenze restano separate per file: i dati con licenze diverse non si fondono in un unico file. Queste attribuzioni sono anche nella
+finestra «Informazioni» e, per ARASAAC, nel piè di pagina di ogni PDF.
+Testi delle licenze: in questa cartella. Elenco delle librerie: LICENZE-DIPENDENZE-WEB.txt; i loro testi di licenza e avvisi di
+copyright: LICENZE-DIPENDENZE-TESTI.txt.
+
+
+1. PROGRAMMA
+------------
+Il codice di Editor CAA è dichiarato «MIT OR Apache-2.0» (a scelta di chi lo riusa): vedi LICENSE-MIT.txt e LICENSE-APACHE.txt.
+Copyright (c) 2026 Gli autori di Editor CAA. La licenza del codice riguarda solo il codice: i dati qui sotto hanno licenze proprie.
+
+
+2. PITTOGRAMMI (cartella /img/)
+-------------------------------
+Pittogrammi: Sergio Palao per ARASAAC (https://arasaac.org), proprietà del Governo d'Aragona (Gobierno de Aragón, Spagna).
+Licenza: Creative Commons Attribuzione - Non commerciale - Condividi allo stesso modo (CC BY-NC-SA).
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it
+- Va sempre citata la fonte (ARASAAC, Sergio Palao, Governo d'Aragona): lo fa il piè di pagina di ogni PDF e della pagina.
+- Non si possono usare a scopo commerciale. Le elaborazioni (stampe e PDF con i pittogrammi) restano sotto la stessa licenza.
+
+
+3. LESSICO DELLE FORME (cartella /lessico/, file morph*, lemmas*)
+------------------------------------------------------------------
+Morph-it!, versione 0.4.8, di Marco Baroni ed Eros Zanchetta (2004-2009). http://sslmit.unibo.it/morphit
+Licenza doppia a scelta: Creative Commons Attribuzione - Condividi allo stesso modo 2.0 (CC BY-SA 2.0) oppure GNU Lesser General
+Public License (LGPL). Testo dell'avviso di licenza: Morph-it-licenza.txt.
+I file del sito costruiti da Morph-it! restano sotto la stessa licenza (CC BY-SA 2.0 / LGPL).
+
+
+4. STATISTICHE DI DISAMBIGUAZIONE (file tagger del lessico)
+------------------------------------------------------------
+Costruite dal treebank UD Italian MarkIT (Universal Dependencies, versione r2.17).
+Autori: Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli (Fondazione Bruno Kessler). https://universaldependencies.org/treebanks/it_markit/
+Licenza: Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0). Testo: MarkIT-LICENSE.txt.
+Da citare: Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli, «It is MarkIT That is New: An Italian Treebank of Marked Constructions»,
+CLiC-it 2021. Modifiche: dai testi si ricavano solo frequenze aggregate; i testi del treebank non sono nel sito.
+
+
+5. CARATTERI (inclusi nel sito e nei PDF)
+-----------------------------------------
+Atkinson Hyperlegible, Copyright 2020 Braille Institute of America, Inc.
+Lexend, Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend).
+Licenza: SIL Open Font License 1.1 (https://openfontlicense.org). Testi: OFL-Atkinson-Hyperlegible.txt e OFL-Lexend.txt.
+
+
+6. ICONE
+--------
+Disegni del set Lucide (https://lucide.dev), ridotti a quelle usate. ISC License. Copyright (c) Lucide Icons and Contributors.
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted,
+provided that the above copyright notice and this permission notice appear in all copies.
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR
+CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+
+7. LIBRERIE
+-----------
+Il sito usa librerie libere (ProseMirror, wasm-bindgen, krilla e altre, Rust compilato in WebAssembly): elenco in LICENZE-DIPENDENZE-WEB.txt,
+testi delle licenze e avvisi di copyright in LICENZE-DIPENDENZE-TESTI.txt. Nessuna è sotto GPL o AGPL.
+
+
+8. ICONA E AUTORE
+-----------------
+Icona del programma: immagine fornita da Prof. Riccardo Ceo, distribuita con la stessa licenza del codice (MIT OR Apache-2.0).
+Programma «vibecoded» con Claude (intelligenza artificiale di Anthropic) da Prof. Riccardo Ceo.
+
+
+9. COME SI TRATTANO I DATI
+--------------------------
+Il testo scritto dall'utente non lascia il browser e non viene salvato. Il service worker del sito tiene in memoria solo i file del
+programma e i pittogrammi già visti. Vedi l'informativa sulla privacy (informativa.html).

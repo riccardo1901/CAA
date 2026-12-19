@@ -35,8 +35,18 @@ export function avvia(cartella, porta) {
   const radice = path.resolve(cartella);
   const regole = existsSync(path.join(radice, "_headers")) ? leggiRegole(readFileSync(path.join(radice, "_headers"), "utf8")) : [];
   const server = http.createServer((req, res) => {
-    const url = decodeURIComponent((req.url ?? "/").split("?")[0]);
+    const [grezzo, ricerca = ""] = (req.url ?? "/").split("?");
+    const url = decodeURIComponent(grezzo);
+    // Come Cloudflare (`html_handling: "auto-trailing-slash"`, il predefinito): «/pagina.html» e «/cartella/index.html» rimandano
+    // (307) all'indirizzo senza estensione; «/pagina» serve il file «pagina.html». Il service worker deve saperlo gestire.
+    const senzaHtml = url.endsWith("/index.html") ? url.slice(0, -"index.html".length) : url.endsWith(".html") ? url.slice(0, -".html".length) : null;
+    if (senzaHtml !== null) {
+      res.statusCode = 307;
+      res.setHeader("location", encodeURI(senzaHtml) + (ricerca ? `?${ricerca}` : ""));
+      return res.end();
+    }
     let rel = url.endsWith("/") ? `${url}index.html` : url;
+    if (!path.extname(rel) && existsSync(path.join(radice, `${rel}.html`))) rel = `${rel}.html`;
     let file = path.join(radice, rel);
     // Come Cloudflare: i file di configurazione del sito non si servono.
     if (!file.startsWith(radice) || !existsSync(file) || statSync(file).isDirectory() || ["/_headers", "/_redirects"].includes(url)) {

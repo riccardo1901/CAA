@@ -4,6 +4,8 @@
 // Qui c'è anche «Riquadro attorno a simbolo e parola» (prima «Contorna simbolo e parola», nella barra degli strumenti).
 import type { PrintPrefs } from "../docs/prefs";
 import { footerSupported, registraPdfPronto } from "./print";
+import { haTestoNonEsportato } from "../engine/web/uscita";
+import { hooks } from "../editor/menuHooks";
 import { conIcona } from "../ui/icons";
 import { èMac } from "../ui/piattaforma";
 
@@ -192,13 +194,24 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   if (__CAA_WEB__) {
     // «Scarica il PDF»: compare dopo che il PDF è pronto; un tocco nuovo dell'utente funziona anche dove (Safari) il download
     // partito da solo può essere rifiutato.
-    const scarica = el("a", "pg-download", "Scarica il PDF");
+    const scarica = el("a", "pg-download", "Scarica il PDF appena creato");
     scarica.hidden = true;
     scarica.setAttribute("role", "button");
+    let urlPrecedente: string | null = null;
     registraPdfPronto((url, nome) => {
+      // Un solo PDF in memoria: il precedente si libera.
+      if (urlPrecedente) URL.revokeObjectURL(urlPrecedente);
+      urlPrecedente = url;
       scarica.href = url;
       scarica.download = nome;
       scarica.hidden = false;
+    });
+    // Il link scarica il PDF di prima: se nel frattempo il testo è cambiato non lo si offre (il PDF nuovo si crea con il pulsante).
+    scarica.addEventListener("click", (e) => {
+      if (!haTestoNonEsportato()) return;
+      e.preventDefault();
+      scarica.hidden = true;
+      hooks.notice?.("Il testo è cambiato dopo l'ultimo PDF: crea di nuovo il PDF.", "avviso");
     });
     azioni.append(scarica);
   }
@@ -219,6 +232,8 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   const aggiorna = (): void => {
     const p = deps.get();
     aggiornatori.forEach((f) => f(p));
+    // Il link scarica il PDF di prima: se il testo è cambiato da allora non si offre (si crea di nuovo).
+    if (__CAA_WEB__) root.querySelector<HTMLElement>(".pg-download")?.toggleAttribute("hidden", haTestoNonEsportato() || !root.querySelector<HTMLAnchorElement>(".pg-download")?.href);
     vecchio.hidden = footerSupported() && !èMac() && !webSoloPdf; // su Mac e nel web senza piè di pagina la nota vale sempre: la stampa passa dal PDF
   };
   aggiorna();

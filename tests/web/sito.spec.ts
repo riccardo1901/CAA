@@ -29,6 +29,11 @@ test("intestazioni di sicurezza e di cache", async ({ request }) => {
   expect(img.status()).toBe(200);
   expect(img.headers()["x-robots-tag"]).toContain("noindex");
   expect(img.headers()["cross-origin-resource-policy"]).toBe("same-origin");
+  // «Cancella i file tenuti da questo sito»: la risposta di questo file chiede al browser di svuotare cache e dati del sito.
+  const cancella = await request.get("/cancella.txt");
+  expect(cancella.status()).toBe(200);
+  expect(cancella.headers()["clear-site-data"]).toBe('"cache", "storage"');
+  expect(cancella.headers()["cache-control"]).toContain("no-store");
   // Il file con le regole non si deve poter scaricare dal sito.
   expect((await request.get("/_headers")).status()).toBe(404);
   expect((await request.get("/lessico/f/non-esiste.bin")).status()).toBe(404);
