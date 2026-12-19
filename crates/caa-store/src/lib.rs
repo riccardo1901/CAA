@@ -6,11 +6,9 @@ use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use caa_engine::curated::Curated;
 use caa_engine::engine::Engine;
 use caa_engine::lexicon::{LexiconError, MorphLexicon, PictoIndex};
-use caa_engine::mwe::MweIndex;
-use caa_engine::tagger::Tagger;
+use caa_engine::load::{build_engine, LexiconFiles};
 use memmap2::Mmap;
 
 /// Numero di schema del formato `.caa` (cresce a ogni modifica incompatibile).
@@ -39,6 +37,15 @@ impl fmt::Display for LoadError {
 }
 
 impl std::error::Error for LoadError {}
+
+impl From<caa_engine::load::LoadError> for LoadError {
+    fn from(e: caa_engine::load::LoadError) -> Self {
+        match e {
+            caa_engine::load::LoadError::Format(e) => LoadError::Format(e),
+            caa_engine::load::LoadError::Curated(v) => LoadError::Curated(v),
+        }
+    }
+}
 
 impl From<LexiconError> for LoadError {
     fn from(e: LexiconError) -> Self {
@@ -80,9 +87,9 @@ pub fn open_lexicon(dir: &Path) -> Result<Lexicon, LoadError> {
 }
 
 /// Apre il motore completo: lessico mappato in memoria più i file curati (`overrides/`, copiati
-/// dalla build; se mancano valgono come vuoti).
+/// dalla build; se mancano valgono come vuoti). L'assemblaggio vero (controllo delle build, espressioni
+/// multiparola, tagger) è `caa_engine::load::build_engine`, lo stesso che usa la versione web.
 pub fn open_engine(dir: &Path) -> Result<MappedEngine, LoadError> {
-    let lexicon = open_lexicon(dir)?;
     let read = |name: &str| -> Result<String, LoadError> {
         let path = dir.join("overrides").join(name);
         match std::fs::read_to_string(&path) {
@@ -91,32 +98,32 @@ pub fn open_engine(dir: &Path) -> Result<MappedEngine, LoadError> {
             Err(e) => Err(LoadError::Io(path, e)),
         }
     };
-    let priors = read("ambiguity_priors.tsv")?;
-    let curated = Curated::parse(&read("lemma_picto.tsv")?, &read("blocklist.tsv")?)
-        .and_then(|c| c.with_priors(&priors))
-        .map_err(LoadError::Curated)?;
-    let build_id = lexicon.morph.build_id();
-    let mut engine = Engine::new(lexicon.morph, lexicon.picto, curated);
-    // Le espressioni multiparola (`arasaac/mwe.bin`) sono facoltative; se ci sono devono venire
-    // dalla stessa build.
-    let mwe_path = dir.join("arasaac/mwe.bin");
-    if mwe_path.exists() {
-        let mwe = MweIndex::new(map(&mwe_path)?)?;
-        if mwe.build_id() != build_id {
-            return Err(LexiconError::BuildMismatch("mwe.bin e il lessico").into());
+    // Le espressioni multiparola (`arasaac/mwe.bin`) e il tagger (`treebank/tagger.bin`) sono facoltativi.
+    let optional = |name: &str| -> Result<Option<Mmap>, LoadError> {
+        let path = dir.join(name);
+        if path.exists() {
+            map(&path).map(Some)
+        } else {
+            Ok(None)
         }
-        engine = engine.with_mwe(mwe);
-    }
-    // Il tagger (`treebank/tagger.bin`) è facoltativo; se c'è deve venire dalla stessa build.
-    let tagger_path = dir.join("treebank/tagger.bin");
-    if !tagger_path.exists() {
-        return Ok(engine);
-    }
-    let tagger = Tagger::new(map(&tagger_path)?)?;
-    if tagger.build_id() != build_id {
-        return Err(LexiconError::BuildMismatch("la cartella treebank/ e il lessico").into());
-    }
-    Ok(engine.with_tagger(tagger))
+    };
+    let (lemma_picto, blocklist, priors) = (
+        read("lemma_picto.tsv")?,
+        read("blocklist.tsv")?,
+        read("ambiguity_priors.tsv")?,
+    );
+    let files = LexiconFiles {
+        morph_fst: map(&dir.join("morphit/morph.fst"))?,
+        lemmas_fst: map(&dir.join("morphit/lemmas.fst"))?,
+        morph_feats: map(&dir.join("morphit/morph_feats.bin"))?,
+        picto_index: map(&dir.join("arasaac/picto_index.bin"))?,
+        mwe: optional("arasaac/mwe.bin")?,
+        tagger: optional("treebank/tagger.bin")?,
+        lemma_picto: &lemma_picto,
+        blocklist: &blocklist,
+        priors: &priors,
+    };
+    Ok(build_engine(files)?)
 }
 
 #[cfg(test)]

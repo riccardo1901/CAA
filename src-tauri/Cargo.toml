@@ -12,6 +12,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 tauri = { version = "2", features = [] }
 caa-engine = { path = "../crates/caa-engine" }
+caa-bridge = { path = "../crates/caa-bridge" }
 caa-store = { path = "../crates/caa-store" }
 caa-doc = { path = "../crates/caa-doc" }
 caa-lib = { path = "../crates/caa-lib" }

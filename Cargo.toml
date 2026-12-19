@@ -2,6 +2,9 @@
 resolver = "2"
 members = [
     "crates/caa-engine",
+    "crates/caa-bridge",
+    "crates/caa-web",
+    "crates/caa-web-pdf",
     "crates/caa-lexicon-build",
     "crates/caa-eval",
     "crates/caa-store",
@@ -14,6 +17,9 @@ members = [
 # che richiede le librerie grafiche di sistema.
 default-members = [
     "crates/caa-engine",
+    "crates/caa-bridge",
+    "crates/caa-web",
+    "crates/caa-web-pdf",
     "crates/caa-lexicon-build",
     "crates/caa-eval",
     "crates/caa-store",
@@ -30,4 +36,12 @@ publish = false
 
 [profile.release]
 lto = "thin"
+codegen-units = 1
+
+# Il modulo WebAssembly del motore e del PDF (versione web): piccolo e senza «panic» che srotolano la pila.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = true
+panic = "abort"
 codegen-units = 1

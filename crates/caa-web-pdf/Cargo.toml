@@ -1,0 +1,17 @@
+[package]
+name = "caa-web-pdf"
+description = "Il PDF della stampa per il browser: caa-pdf compilato in WebAssembly (versione web)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+caa-pdf = { path = "../caa-pdf" }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"

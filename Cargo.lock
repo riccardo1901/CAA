@@ -319,6 +319,7 @@ dependencies = [
 name = "caa-app"
 version = "0.1.0"
 dependencies = [
+ "caa-bridge",
  "caa-doc",
  "caa-engine",
  "caa-lib",
@@ -330,6 +331,16 @@ dependencies = [
  "tauri",
  "tauri-build",
  "zip",
+]
+
+[[package]]
+name = "caa-bridge"
+version = "0.1.0"
+dependencies = [
+ "caa-engine",
+ "caa-store",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -401,6 +412,29 @@ dependencies = [
  "caa-lexicon-build",
  "memmap2",
  "tempfile",
+]
+
+[[package]]
+name = "caa-web"
+version = "0.1.0"
+dependencies = [
+ "caa-bridge",
+ "caa-engine",
+ "caa-lexicon-build",
+ "caa-store",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "caa-web-pdf"
+version = "0.1.0"
+dependencies = [
+ "caa-pdf",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

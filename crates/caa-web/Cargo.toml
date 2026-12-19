@@ -1,0 +1,24 @@
+[package]
+name = "caa-web"
+description = "Il motore per il browser: caa-engine + caa-bridge compilati in WebAssembly (versione web)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+caa-engine = { path = "../caa-engine" }
+caa-bridge = { path = "../caa-bridge" }
+serde = "1"
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+
+[dev-dependencies]
+caa-store = { path = "../caa-store" }
+caa-lexicon-build = { path = "../caa-lexicon-build" }
+tempfile = "3"

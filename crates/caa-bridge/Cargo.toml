@@ -1,0 +1,16 @@
+[package]
+name = "caa-bridge"
+description = "Collegamento fra interfaccia e motore: token per la pagina, politica, scelte del docente (condiviso fra app desktop e versione web)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Niente Tauri e niente I/O del lessico: si compila anche in WebAssembly.
+[dependencies]
+caa-engine = { path = "../caa-engine" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+caa-store = { path = "../caa-store" }
+serde_json = "1"
