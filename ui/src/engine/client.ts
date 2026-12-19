@@ -1,6 +1,7 @@
-// Collegamento con il motore (M8). Nell'app (Tauri) i comandi arrivano al motore in Rust; nel browser
-// (prove automatiche) non c'è motore e l'editor usa i simboli finti del prototipo o un motore finto.
-import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+// Collegamento con il motore (M8). Nell'app (Tauri) i comandi arrivano al motore in Rust (engine/tauri.ts); nella
+// versione web il motore è un modulo WebAssembly in un worker (engine/web/); nel browser delle prove automatiche
+// non c'è motore e l'editor usa i simboli finti del prototipo o un motore finto. Questo file contiene solo i tipi
+// condivisi: niente codice di Tauri, così il pacchetto web non lo include.
 
 /** Un token come lo manda il motore (vedi src-tauri/src/bridge.rs). Offset in unità UTF-16. */
 export interface TokenDto {
@@ -328,69 +329,14 @@ export interface EngineClient {
   importCustom(image: Blob, label: string): Promise<CustomSymbol>;
   /** Indirizzo dell'immagine di un pittogramma. */
   url(picto: number): string;
+  /** È la versione web: niente memoria «per sempre», niente simboli personali, niente documenti salvati. */
+  web?: boolean;
 }
 
+/** Il programma gira nell'app desktop (Tauri)? Nella versione web non può mai esserlo. */
 export function inTauri(): boolean {
-  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  return !__CAA_WEB__ && typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
-export function tauriClient(): EngineClient {
-  return {
-    symbolize: (paras, policy, locks) => invoke<TokenDto[][]>("symbolize", { paras, policy, locks }),
-    alternatives: (para, policy, locks, s, e) => invoke<CandidateDto[]>("alternatives", { para, policy, locks, s, e }),
-    search: (query) => invoke<CandidateDto[]>("search_pictos", { query }),
-    docs: {
-      list: () => invoke<DocList>("doc_list"),
-      save: (payload) => invoke<DocEntry>("doc_save", { payload }),
-      open: (file) => invoke<OpenedDoc>("doc_open", { file }),
-      remove: (file) => invoke<void>("doc_delete", { file }),
-    },
-    library: {
-      status: () => invoke<LibStatus>("library_status"),
-      find: () => invoke<Array<{ path: string; drive: string }>>("library_find"),
-      setFolder: (path, create) => invoke<LibStatus>("library_set_folder", { path, create }),
-      scan: () => invoke<LibScan>("library_scan"),
-      adapt: (file) => invoke<DocEntry>("library_adapt", { file }),
-      publish: (file, meta) => invoke<PublishOutcome>("library_publish", { file, meta }),
-      update: (file) => invoke<PublishOutcome>("library_update", { file }),
-      retire: (file) => invoke<void>("library_retire", { file }),
-      open: (file) => invoke<OpenedDoc>("library_open", { file }),
-      version: () => invoke<VersionInfo | null>("library_version"),
-    },
-    settings: {
-      getName: () => invoke<string>("settings_get"),
-      setName: (name) => invoke<string>("settings_set_name", { name }),
-    },
-    listCustom: () => invoke<CustomSymbol[]>("list_custom_symbols"),
-    deleteCustom: (uuid) => invoke<void>("custom_symbol_delete", { uuid }),
-    corrections: {
-      log: (entry) => invoke<void>("correction_log", { entry }),
-      info: () => invoke<CorrectionsInfo>("corrections_info"),
-      preview: () => invoke<string[]>("corrections_preview"),
-      setEnabled: (on) => invoke<void>("corrections_set_enabled", { on }),
-      send: () => invoke<number>("corrections_send"),
-      discard: () => invoke<void>("corrections_discard"),
-    },
-    shared: {
-      share: (uuid) => invoke<SharedSymbol>("shared_symbol_share", { uuid }),
-      list: () => invoke<SharedList>("shared_symbols"),
-      take: (uuid) => invoke<CustomSymbol>("shared_symbol_import", { uuid }),
-      retire: (uuid) => invoke<void>("shared_symbol_retire", { uuid }),
-    },
-    memory: {
-      list: () => invoke<MemoryEntry[]>("memory_list"),
-      add: (entry) => invoke<void>("memory_add", { entry }),
-      forget: (entry) => invoke<void>("memory_forget", { entry }),
-      clear: () => invoke<void>("memory_clear"),
-    },
-    importCustom: async (image, label) =>
-      invoke<CustomSymbol>("save_custom_symbol", new Uint8Array(await image.arrayBuffer()), {
-        headers: { "x-label": encodeURIComponent(label) },
-      }),
-    url: (picto) => convertFileSrc(String(picto), "picto"),
-  };
-}
-
-export function engineInfo(): Promise<EngineInfo> {
-  return invoke<EngineInfo>("engine_info");
-}
+/** È la versione web (costruita con `vite build --mode web`)? Vale fin dalla costruzione: il resto si elimina dal pacchetto. */
+export const inWeb = (): boolean => __CAA_WEB__;

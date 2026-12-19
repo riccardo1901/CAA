@@ -2,7 +2,6 @@
 // dell'editor è lo stesso che si stampa (le regole `@media print` stanno in css/sheet.css). L'attribuzione ARASAAC nel
 // piè di pagina c'è sempre e non dipende da nessuna impostazione.
 import type { PrintPrefs } from "../docs/prefs";
-import { invoke } from "@tauri-apps/api/core";
 import { èMac } from "../ui/piattaforma";
 import { preparaPagineMac } from "./pagineMac";
 import { raccogliPagine } from "./pdfMac";
@@ -114,7 +113,8 @@ async function stampaMacPdf(p: PrintPrefs, meta: PrintMeta): Promise<void> {
     titolo: meta.title.trim(),
     piede: pieMac(p, meta),
   });
-  await invoke("stampa_pdf", { doc });
+  const { finestra } = await import("../engine/tauri");
+  await finestra.stampaPdf(doc);
 }
 
 /** Mac, ripiego se il PDF non riesce: le pagine le fa il programma (pagineMac.ts) e si usa la stampa nativa di Tauri
@@ -124,7 +124,9 @@ function stampaMacDiRipiego(p: PrintPrefs | undefined, meta: PrintMeta): void {
   if (p && !footerSupported()) {
     preparaPagineMac({ orizzontale: p.orientation === "landscape", margineMm: p.margin, piede: pieMac(p, meta) });
   }
-  invoke("stampa_nativa").catch(() => window.print());
+  void import("../engine/tauri")
+    .then(({ finestra }) => finestra.stampaNativa())
+    .catch(() => window.print());
 }
 
 /** Stampa. Su Windows e Linux si apre il dialogo di sistema (gli a capo di «una frase per riga» ci sono già nella pagina e
@@ -132,6 +134,11 @@ function stampaMacDiRipiego(p: PrintPrefs | undefined, meta: PrintMeta): void {
  *  apre in Anteprima; se non riesce, il ripiego di prima. Un secondo clic (o Invio) mentre si lavora non ne accoda un altro. */
 let stampaMacInCorso = false;
 export function printNow(p?: PrintPrefs, meta: PrintMeta = { title: "", author: "" }): void {
+  // Versione web: per ora la stampa del browser (il PDF scritto dal programma arriva con W5).
+  if (__CAA_WEB__) {
+    window.print();
+    return;
+  }
   if (èMac()) {
     if (stampaMacInCorso) return;
     stampaMacInCorso = true;

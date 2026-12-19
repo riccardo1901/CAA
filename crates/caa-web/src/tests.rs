@@ -152,6 +152,23 @@ fn informazioni_alternative_e_ricerca() {
 }
 
 #[test]
+fn gli_id_dei_simboli_personali_non_hanno_immagine() {
+    let tmp = fixture_dir();
+    // 2239 è un pittogramma vero della fixture; 0x8000_0001 è riservato ai simboli personali.
+    let web = WebEngine::new(files_from(tmp.path(), &[2239, 0x8000_0001, u32::MAX])).unwrap();
+    let json = web
+        .symbolize(r#"[{"text":"ape"}]"#, "complete", "[]")
+        .unwrap();
+    assert!(
+        json.contains("\"picto\":2239") && json.contains("\"image\":true"),
+        "{json}"
+    );
+    let forzata = r#"[{"text":"ape","forced":[{"s":0,"e":3,"picto":2147483649}]}]"#;
+    let json = web.symbolize(forzata, "complete", "[]").unwrap();
+    assert!(json.contains("\"image\":false"), "{json}");
+}
+
+#[test]
 fn errori_chiari() {
     let tmp = fixture_dir();
     let web = WebEngine::new(files_from(tmp.path(), &[])).unwrap();

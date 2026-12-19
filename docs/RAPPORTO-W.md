@@ -44,4 +44,44 @@ Note: il modulo del motore è più grosso del prototipo dell'analisi (399 KB) pe
 
 ### Revisione indipendente (Opus)
 
-*(vedi sotto, aggiunta dopo la revisione)*
+Revisore: agente Opus indipendente, che non ha modificato niente e ha provato anche **circa 11.000 input ostili** sul modulo WebAssembly vero (offset fuori dal testo o a metà di un'emoji, scelte con valori limite, JSON malformato o annidato, ricerche strane) e **2.400 lessici troncati o con byte cambiati**: nessun arresto del modulo. Non ha trovato difetti gravi né regressioni sul desktop (`bridge.rs` identico tranne il percorso dei dati nella prova; `open_engine` con gli stessi controlli e messaggi). Sei punti, tutti trattati:
+
+| # | Gravità | Punto | Esito |
+| --- | --- | --- | --- |
+| 1 | media | I tetti dell'app (2 MB, 1000 paragrafi) sono troppo larghi per il browser: un paragrafo da 2 MB richiede ≈ 8 s e 1000 paragrafi producono 135 MB di risposta; in WebAssembly un'allocazione fallita ferma il modulo | **Corretto**: tetto proprio del web di **300 KB** per richiesta (`WEB_MAX_BYTES`, con prova); il worker, se il modulo si ferma (`RuntimeError`), viene buttato e ricreato al prossimo uso |
+| 2 | media-bassa | `ui/src/engine/web/pkg/` non era in `.gitignore` | **Corretto** (in W2, prima del commit) |
+| 3 | media-bassa | Manca l'attribuzione di `wasm-bindgen` (lo script delle licenze guarda solo `caa-app`) | **Rimandato a W7**, che estende lo script ai crate web e rigenera le attribuzioni; **bloccante prima di pubblicare** |
+| 4 | bassa | La parità copriva solo `symbolize` «complete» | **Esteso**: 1.440 richieste (866 simbolizzazioni con tre politiche, scelte del docente — simbolo, «nessuno», unione, divisione — e blocchi di senso; 561 alternative; 13 ricerche; 2 richieste sbagliate): **0 differenze** |
+| 5 | bassa | Cambia l'ordine degli errori di `open_engine` solo se i guasti sono più d'uno | **Accettato**: con un guasto solo il risultato è identico |
+| 6 | bassa | L'elenco delle immagini accettava id ≥ 2³¹ (simboli personali) | **Corretto** (filtrati, con prova) |
+
+Osservazioni accolte: i «surrogati» isolati (testo tagliato a metà di un'emoji) fanno rifiutare l'intera richiesta: il client web ora li sostituisce prima dell'invio.
+
+
+---
+
+## W2 — Client web e interfaccia senza Tauri
+
+### Cosa è stato fatto
+
+- **Interfaccia separata da Tauri.** `ui/src/engine/client.ts` ora contiene solo i tipi (e `inTauri()`/`inWeb()`); il codice di Tauri è in **`ui/src/engine/tauri.ts`**, caricato con import dinamico solo dentro l'app. `app.ts` e `print/print.ts` non importano più `@tauri-apps` in modo statico.
+- **Client web** (`ui/src/engine/web/`): `worker.ts` (scarica il lessico, costruisce il motore WebAssembly, risponde ai messaggi), `client.ts` (`webClient()`: stessa interfaccia `EngineClient`; ricrea il worker se il modulo si ferma; toglie i surrogati isolati dal testo), `avvio.ts` («Sto caricando i simboli…» finché il motore non è pronto; se il lessico non arriva, avviso chiaro e niente simboli finti).
+- **Costruzione web**: `vite build --mode web` (`npm run web:build`) → `ui/dist-web`; `__CAA_WEB__` elimina dal pacchetto tutto il resto (nessun codice Tauri). `scripts/web-controlla-pacchetto.mjs` lo verifica.
+- **Parti che nella versione web non ci sono** (decisioni 9 e 11): niente documenti salvati né biblioteca né correzioni anonime (il client non li ha: l'interfaccia li nasconde da sé, come nelle prove senza archivio); niente scheda «Memoria», niente «ricorda per sempre», niente «Simbolo personale…» (`client.web`).
+- **Server di sviluppo/prove**: `vite.config.ts` serve `/lessico/…` e `/img/…` da `CAA_WEB_DATA` (solo sviluppo); `scripts/web-pacchetto-lib.mjs` definisce i nomi dei file del lessico (lo userà anche la costruzione del pacchetto, W3).
+- **Prove della versione web** (`tests/web/web.spec.ts`, `playwright.web.config.ts`, `npm run test:web`): 9 prove con il **motore vero**.
+
+### Controlli (19/12/2026)
+
+| Controllo | Esito |
+| --- | --- |
+| Prove dell'editor esistenti (`npx playwright test --grep-invert @perf`) | **475 superate, 108 saltate, 0 fallite** (identico alla base di riferimento); il «foglio congelato» non cambia |
+| Prove della versione web con i dati veri (`data/build`) | **9 su 9** |
+| Prove della versione web con i dati di prova (senza `data/build`, come in una CI semplice) | 8 superate, 1 saltata (la frase vera) |
+| `npm run build` (app desktop) | ok; il pacchetto desktop **non contiene WebAssembly** |
+| `npm run web:build` + `npm run web:controlla` | ok: 26 file, nessun codice Tauri, nessuna richiesta esterna |
+| `cargo fmt`, `clippy` (nativo e wasm32) | nessun avviso |
+| Avvio nel browser vero (Chromium, locale) | pronto in **0,4 s**; simboli e immagini dal sito |
+| Le richieste del browser | solo `GET` di file del sito; **nessuna parola del testo negli indirizzi**; nessun indirizzo esterno |
+
+Quel che la prova mostra a occhio: la schermata della versione web (barra degli strumenti, pannello «Simbolo» e «Pagina», niente pulsante «Documenti») è la stessa dell'app, senza le parti di archivio.

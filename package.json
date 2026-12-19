@@ -9,7 +9,12 @@
     "tauri": "tauri",
     "test:e2e": "playwright test",
     "test:e2e:confronto": "CAA_MODES=A,B playwright test",
-    "controlla:attribuzioni": "node scripts/controlla-attribuzioni.mjs"
+    "controlla:attribuzioni": "node scripts/controlla-attribuzioni.mjs",
+    "web:wasm": "node scripts/web-wasm.mjs",
+    "web:build": "tsc --noEmit && vite build --mode web",
+    "web:controlla": "node scripts/web-controlla-pacchetto.mjs",
+    "web:parita": "node scripts/web-parita.mjs",
+    "test:web": "playwright test -c playwright.web.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

@@ -91,7 +91,7 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
     }
   };
   // La scheda «Memoria» elimina un simbolo personale: la scheda Simbolo rilegge i suoi e si ridisegna.
-  installMemory(view, client, () => {
+  if (!client.web) installMemory(view, client, () => {
     client.listCustom().then(
       (list) => {
         customList = list;
@@ -269,7 +269,8 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
         }
       });
     });
-    button("Simbolo personale…", "Importa un'immagine (PNG o JPG) come simbolo di questa parola", () => picker.click(), "immagine");
+    // Nella versione web niente simboli personali: non c'è dove tenerli (e le foto di alunni non devono restare nel browser).
+    if (!client.web) button("Simbolo personale…", "Importa un'immagine (PNG o JPG) come simbolo di questa parola", () => picker.click(), "immagine");
     if (t.lock) {
       button("Togli il blocco", `Le parole «${t.token.lemma}» tornano al simbolo automatico`, () => {
         removeLock(view, t.token.lemma, t.token.cat);
@@ -461,7 +462,9 @@ export function installSidebar(view: EditorView, client: EngineClient, root: HTM
     const quickSec = sezione("pm-sec-quick", "Scelte rapide");
     quickSec.box.append(fixed, picker);
     const optSec = sezione("pm-sec-opt", "Opzioni");
-    optSec.box.append(allLabel, alwaysLabel);
+    // Nella versione web non c'è memoria fra una sessione e l'altra (niente dati nel browser): resta «per tutto il testo».
+    if (client.web) optSec.box.append(allLabel);
+    else optSec.box.append(allLabel, alwaysLabel);
     if (policyNote) optSec.box.append(policyNote);
     root.replaceChildren(search, head, altSec.box, quickSec.box, savedSec.box, schoolSec.box, optSec.box, keys);
     if (focusSide) root.focus();

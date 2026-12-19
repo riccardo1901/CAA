@@ -5,9 +5,7 @@ import { benchmark, checkSymbolHits, checkWrap } from "./checks";
 import { setOneLine } from "./editor/printLines";
 import { createEditor, currentMode, replaceDoc, setReadOnly } from "./editor/editor";
 import { engineStats, onEngineUpdate, setEngine, setPolicy } from "./editor/engineSymbols";
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { engineInfo, inTauri, tauriClient, type EngineClient, type EngineInfo, type LibStatus, type Policy } from "./engine/client";
+import { inTauri, type EngineClient, type EngineInfo, type LibStatus, type Policy } from "./engine/client";
 import { clearFocusWord, hooks } from "./editor/menuHooks";
 import { createDocsPanel } from "./docs/panel";
 import { firstRun } from "./docs/firstrun";
@@ -100,7 +98,7 @@ function enterEngineMode(client: EngineClient | null, info: EngineInfo | null): 
     () => (session ? void session.newDocument(exampleDoc()) : confirmReplace(() => exampleDoc())()),
   );
   bars.collegaPannello(pannello); // la scheda «Pagina» (M11-5): le impostazioni di stampa accanto al foglio
-  attachMemoryTab(pannello); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
+  if (!client?.web) attachMemoryTab(pannello); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
   // Per le prove automatiche: le preferenze del documento (stampa, contorno, dimensione) senza passare dai pulsanti,
   // che in M11 cambiano posto. Nessun effetto per il docente.
   Object.assign((window as unknown as { caaProto: object }).caaProto, { getPrefs: bars.getPrefs, setPrefs: bars.setPrefs, setAuthor: bars.setAuthor });
@@ -250,31 +248,40 @@ export function startApp(mount: HTMLElement): void {
       view.focus();
     }
   });
-  const real = inTauri();
+  const real = __CAA_WEB__ || inTauri();
   view = createEditor(sheet, real ? emptyDoc() : sampleDoc(1), real ? "off" : "A");
   layoutEl = layout;
   panelEl = createPanel(view, applySize, () => size);
   panelEl.hidden = real;
   layout.appendChild(panelEl);
 
-  // Nell'app (Tauri) si passa subito al motore; nel browser restano il prototipo e le sue prove.
-  if (inTauri()) {
-    // Alla chiusura della finestra il programma salva quello che c'è da salvare e poi esce (se non risponde,
-    // esce da solo dopo pochi secondi).
-    void listen("caa-close-request", async () => {
-      // La pagina risponde subito (niente uscita forzata), salva con calma e, se non riesce, chiede conferma.
-      await invoke("close_ack").catch(() => undefined);
-      const leave = session ? await session.prepareClose().catch(() => false) : true;
-      if (leave) await invoke("exit_app");
-    });
-    engineInfo().then(
-      (info) => {
-        enterEngineMode(info.ok ? tauriClient() : null, info);
-        // All'avvio un documento vuoto, pronto per scrivere.
-        session?.startFresh();
-      },
+  // Nella versione web il motore è un modulo WebAssembly in un worker; nell'app (Tauri) si passa subito al motore
+  // in Rust; nel browser delle prove restano il prototipo e il client finto. Le due strade sono import dinamici: il
+  // pacchetto web non contiene il codice di Tauri e quello dell'app non contiene il WebAssembly.
+  if (__CAA_WEB__) {
+    void import("./engine/web/avvio").then(
+      (m) => m.avviaWeb(root, (client, info) => enterEngineMode(client, info)),
       (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
     );
+  } else if (inTauri()) {
+    void import("./engine/tauri").then(async (t) => {
+      // Alla chiusura della finestra il programma salva quello che c'è da salvare e poi esce (se non risponde,
+      // esce da solo dopo pochi secondi).
+      await t.finestra.onCloseRequest(async () => {
+        // La pagina risponde subito (niente uscita forzata), salva con calma e, se non riesce, chiede conferma.
+        await t.finestra.closeAck().catch(() => undefined);
+        const leave = session ? await session.prepareClose().catch(() => false) : true;
+        if (leave) await t.finestra.exitApp();
+      });
+      t.engineInfo().then(
+        (info) => {
+          enterEngineMode(info.ok ? t.tauriClient() : null, info);
+          // All'avvio un documento vuoto, pronto per scrivere.
+          session?.startFresh();
+        },
+        (e: unknown) => enterEngineMode(null, { ok: false, dir: null, error: String(e), tagger: false, expressions: false }),
+      );
+    });
   }
 
   // Interfaccia per i test automatici.

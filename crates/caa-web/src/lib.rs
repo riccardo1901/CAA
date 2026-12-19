@@ -15,6 +15,13 @@ use caa_engine::load::{build_engine, LexiconFiles};
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
+/// Tetto di una richiesta nel browser: il tablet di una scuola non deve restare bloccato (o finire la memoria: in WebAssembly
+/// un'allocazione fallita ferma il modulo) per un incolla enorme. 300 KB sono circa 50.000 parole, molto più di una scheda
+/// di lavoro. Il tetto dell'app desktop (2 MB) resta in `caa-bridge`.
+pub const WEB_MAX_BYTES: usize = 300_000;
+/// Gli id da qui in su sono i simboli personali (`CUSTOM_BASE` dell'app): la versione web non li ha.
+const CUSTOM_BASE: u32 = 0x8000_0000;
+
 /// I file del lessico, già in memoria. `mwe` e `tagger` vuoti = assenti.
 pub struct WebFiles {
     pub morph_fst: Vec<u8>,
@@ -67,6 +74,7 @@ impl WebEngine {
             .images
             .chunks_exact(4)
             .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+            .filter(|id| *id < CUSTOM_BASE)
             .collect();
         images.sort_unstable();
         images.dedup();
@@ -96,6 +104,7 @@ impl WebEngine {
         let locks: Vec<LockDto> = parse(locks)?;
         let texts: Vec<String> = paras.iter().map(|p| p.text.clone()).collect();
         check_request(&texts)?;
+        check_web_size(&texts)?;
         check_choices(paras.iter().map(|p| p.forced.len()).sum(), locks.len())?;
         let prefs = DocPrefs {
             function_policy: parse_policy(policy),
@@ -131,6 +140,7 @@ impl WebEngine {
         let para: ParaDto = parse(para)?;
         let locks: Vec<LockDto> = parse(locks)?;
         check_request(std::slice::from_ref(&para.text))?;
+        check_web_size(std::slice::from_ref(&para.text))?;
         check_choices(para.forced.len(), locks.len())?;
         let prefs = DocPrefs {
             function_policy: parse_policy(policy),
@@ -159,6 +169,16 @@ impl WebEngine {
         let dto = candidates_dto(&found, &|id| self.has_image(id));
         serde_json::to_string(&dto).map_err(|e| e.to_string())
     }
+}
+
+fn check_web_size(texts: &[String]) -> Result<(), String> {
+    let bytes: usize = texts.iter().map(|t| t.len()).sum();
+    if bytes > WEB_MAX_BYTES {
+        return Err(format!(
+            "testo troppo lungo per la versione web ({bytes} byte, al massimo {WEB_MAX_BYTES}): dividilo in più parti"
+        ));
+    }
+    Ok(())
 }
 
 fn parse<T: serde::de::DeserializeOwned>(s: &str) -> Result<T, String> {
