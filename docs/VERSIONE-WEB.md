@@ -393,7 +393,7 @@ Compila (anche solo con una lettera) prima di W1.
 1. **Repository.** Il tuo suggerimento di un repository separato ha senso per isolare il desktop. Il mio consiglio è **restare nello stesso repository** con un ramo di lavoro e le milestone W: l'interfaccia, il motore, i test e il corpus sono gli stessi, e due repository significherebbero due copie da correggere. L'isolamento lo dà il cancello dei 583 test + foglio congelato, e nulla va su `main` senza che tu lo approvi. Se preferisci l'isolamento totale: si può, ma con un costo di manutenzione doppia (rischio R10). **A** stesso repository (consigliato) / **B** repository separato.
 2. **Nome e indirizzo.** `*.workers.dev` (gratis) o dominio proprio (costo annuo, DNS su Cloudflare). Nome del programma sul web.
 3. **ARASAAC.** Scrivere ad ARASAAC prima del lancio pubblico? Consigliato sì. In alternativa, partire con accesso limitato.
-4. **Treebank.** MarkIT per il web (consigliato)? E per il desktop?
+4. **Treebank.** ✅ **Deciso il 19/12/2026: si prova MarkIT per la versione web** (misure: prova uguale, sviluppo +0,6 correzioni per 100 parole). Il desktop resta con ISDT finché non si decide altrimenti. Da rivedere se un corpus di prova più grande dei 6 testi attuali mostrasse una perdita.
 5. **Privacy delle immagini.** Default «a richiesta + informativa» oppure «scarica tutto una volta» (221 MB)? Consiglio: a richiesta come default, con «Scarica tutto» facoltativo.
 6. **Chi pubblica.** Tu a titolo personale o la scuola? (Chi firma l'informativa e risponde ad eventuali richieste.) Serve il parere del DPO?
 7. **Dispositivi.** Perimetro: PC e tablet (consigliato); telefoni no. Safari su iPad sì, con l'avvertenza sulla perdita dei dati (R1)?
