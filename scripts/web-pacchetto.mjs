@@ -1,9 +1,10 @@
 // Prepara la cartella del sito (web/sito) da pubblicare su Cloudflare: interfaccia costruita con `vite build --mode web`,
 // lessico con l'impronta nel nome, pittogrammi, licenze, intestazioni di sicurezza. Controlla i limiti del piano gratuito.
 //   node scripts/web-pacchetto.mjs [--dati data/build] [--ui ui/dist-web] [--out web/sito] [--pubblico]
-// Senza `--pubblico` il sito chiede ai motori di ricerca di non indicizzarlo (robots.txt e intestazione X-Robots-Tag): si
+// Senza `--pubblico` il sito chiede ai motori di ricerca di non indicizzarlo (intestazione X-Robots-Tag: noindex): si
 // toglie solo quando si decide di annunciarlo (vedi docs/VERSIONE-WEB.md, decisioni 2 e 10).
 import { gzipSync } from "node:zlib";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { elencoImmagini, idImmagini, FILE_LESSICO, buildId, leggiFile, nomeConImpronta } from "./web-pacchetto-lib.mjs";
@@ -55,6 +56,8 @@ export function intestazioni({ pubblico }) {
 
 function copia(src, dst) {
   mkdirSync(path.dirname(dst), { recursive: true });
+  // Prima si toglie la destinazione: se fosse già un collegamento a un file sorgente, scriverci sopra modificherebbe il sorgente.
+  rmSync(dst, { force: true });
   try {
     linkSync(src, dst);
   } catch {
@@ -100,9 +103,19 @@ export function controllaLimiti(dir, { limiteFile = LIMITE_FILE, limiteByte = LI
   return { files: files.length, piuGrande, totale, avvisi, errori };
 }
 
+/** La cartella di uscita viene cancellata e riscritta: non può essere né contenere i dati, l'interfaccia o la cartella da cui si
+ *  lancia (funzione pura sui percorsi, provata senza toccare il disco). Lancia un errore se non va bene. */
+export function controllaUscita(out, { dati, ui, cwd }) {
+  const dentro = (a, b) => a === b || b.startsWith(a.endsWith(path.sep) ? a : a + path.sep);
+  for (const [nome, d] of [["i dati", dati], ["l'interfaccia", ui], ["la cartella corrente", cwd]]) {
+    if (dentro(path.resolve(out), path.resolve(d))) throw new Error(`la cartella di uscita (${out}) non può essere o contenere ${nome} (${d})`);
+  }
+}
+
 export function costruisci({ dati, ui, out, pubblico }) {
   if (!existsSync(path.join(dati, "manifest.json"))) throw new Error(`manca il lessico in ${dati} (cargo run --release -p caa-lexicon-build -- --treebank markit)`);
   if (!existsSync(path.join(ui, "index.html"))) throw new Error(`manca l'interfaccia in ${ui} (npm run web:build)`);
+  controllaUscita(out, { dati, ui, cwd: process.cwd() });
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   copiaCartella(ui, out);
@@ -131,19 +144,24 @@ export function costruisci({ dati, ui, out, pubblico }) {
   const ids = idImmagini(dati);
   for (const id of ids) copia(path.join(dati, "arasaac/images", `${id}.webp`), path.join(out, "img", `${id}.webp`));
 
-  // Licenze (testi completi) accanto al sito.
-  const lic = path.resolve("docs/licenze");
-  if (existsSync(lic)) copiaCartella(lic, path.join(out, "licenze"));
+  // Licenze (testi completi) accanto al sito: obbligatorie, cercate rispetto al progetto e non alla cartella da cui si lancia.
+  const radice = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const lic = path.join(radice, "docs/licenze");
+  if (!existsSync(lic)) throw new Error(`mancano i testi delle licenze (${lic})`);
+  copiaCartella(lic, path.join(out, "licenze"));
   for (const f of ["docs/LICENZE-TERZE-PARTI.txt", "docs/LICENZE-DIPENDENZE.txt"]) {
-    if (existsSync(f)) copia(path.resolve(f), path.join(out, "licenze", path.basename(f)));
+    if (!existsSync(path.join(radice, f))) throw new Error(`manca ${f}`);
+    copia(path.join(radice, f), path.join(out, "licenze", path.basename(f)));
   }
 
   writeFileSync(path.join(out, "_headers"), intestazioni({ pubblico }));
-  writeFileSync(path.join(out, "robots.txt"), pubblico ? "User-agent: *\nAllow: /\n" : "User-agent: *\nDisallow: /\n");
+  // Senza `--pubblico` l'indicizzazione si vieta con `X-Robots-Tag: noindex` su ogni file; il robots.txt resta permissivo perché un
+  // `Disallow` impedirebbe ai motori di leggere proprio quell'intestazione.
+  writeFileSync(path.join(out, "robots.txt"), "User-agent: *\nAllow: /\n");
   return { manifesto, immagini: ids.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d);
   const dati = path.resolve(arg("--dati", "data/build"));
   const ui = path.resolve(arg("--ui", "ui/dist-web"));
@@ -152,7 +170,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const r = costruisci({ dati, ui, out, pubblico });
   const c = controllaLimiti(out);
   console.log(`Sito in ${path.relative(process.cwd(), out)}: ${c.files} file (${(c.totale / 1e6).toFixed(1)} MB), ${r.immagini} pittogrammi, il più grosso ${c.piuGrande.file} (${(c.piuGrande.size / 1024).toFixed(0)} KB)`);
-  console.log(`Lessico ${r.manifesto.build_id}; indicizzazione ${pubblico ? "consentita" : "vietata (robots.txt, X-Robots-Tag)"}`);
+  console.log(`Lessico ${r.manifesto.build_id}; indicizzazione ${pubblico ? "consentita" : "vietata (X-Robots-Tag: noindex)"}`);
   for (const a of c.avvisi) console.warn(`attenzione: ${a}`);
   if (c.errori.length) {
     console.error(c.errori.join("\n"));

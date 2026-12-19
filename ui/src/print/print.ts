@@ -5,6 +5,8 @@ import type { PrintPrefs } from "../docs/prefs";
 import { èMac } from "../ui/piattaforma";
 import { preparaPagineMac } from "./pagineMac";
 import { raccogliPagine } from "./pdfMac";
+import { hooks } from "../editor/menuHooks";
+import { segnaEsportato } from "../engine/web/uscita";
 
 export const ATTRIBUTION =
   "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
@@ -129,14 +131,48 @@ function stampaMacDiRipiego(p: PrintPrefs | undefined, meta: PrintMeta): void {
     .catch(() => window.print());
 }
 
+/** Versione web: il PDF scritto dal programma (`caa-pdf` in WebAssembly) è la strada per i browser che non scrivono il piè di
+ *  pagina nel margine (Firefox, Safari, iPad…): l'attribuzione ARASAAC è su ogni pagina. Si scarica il file. */
+let pdfWebInCorso = false;
+export async function salvaPdfWeb(p: PrintPrefs, meta: PrintMeta): Promise<void> {
+  // Il corpo sta DENTRO `if (__CAA_WEB__)`: nell'app desktop Vite lo elimina del tutto e nel pacchetto non finisce il modulo del PDF.
+  if (__CAA_WEB__) {
+    if (pdfWebInCorso) return;
+    pdfWebInCorso = true;
+    hooks.notice?.("Preparo il PDF…", "info");
+    try {
+      const doc = await raccogliPagine({
+        orizzontale: p.orientation === "landscape",
+        margineMm: p.margin,
+        font: p.font,
+        titolo: meta.title.trim(),
+        piede: pieMac(p, meta),
+      });
+      const { creaPdfWeb, scaricaPdf } = await import("./pdfWeb");
+      scaricaPdf(await creaPdfWeb(doc), meta.title);
+      segnaEsportato();
+      hooks.notice?.("PDF pronto: lo trovi nei file scaricati. Aprilo per stamparlo o salvarlo.", "ok");
+    } catch (e) {
+      console.error("PDF non riuscito:", e);
+      const m = e instanceof Error ? e.message : String(e);
+      const nuova = /\b404\b|Failed to fetch dynamically imported module|Importing a module script failed/i.test(m);
+      hooks.notice?.(nuova ? "È uscita una nuova versione del sito: ricarica la pagina e riprova." : `Non sono riuscito a preparare il PDF: ${m}`, "errore");
+    } finally {
+      pdfWebInCorso = false;
+    }
+  }
+}
+
 /** Stampa. Su Windows e Linux si apre il dialogo di sistema (gli a capo di «una frase per riga» ci sono già nella pagina e
  *  si vedono solo in stampa). Su Mac `window.print()` non apre nulla nella webview (WKWebView): si scrive un PDF e si
  *  apre in Anteprima; se non riesce, il ripiego di prima. Un secondo clic (o Invio) mentre si lavora non ne accoda un altro. */
 let stampaMacInCorso = false;
 export function printNow(p?: PrintPrefs, meta: PrintMeta = { title: "", author: "" }): void {
-  // Versione web: per ora la stampa del browser (il PDF scritto dal programma arriva con W5).
+  // Versione web: dove il browser sa scrivere il piè di pagina nel margine (Chromium) si stampa come su Windows; altrove la
+  // stampa passa dal PDF scritto dal programma, che ha l'attribuzione su ogni pagina.
   if (__CAA_WEB__) {
-    window.print();
+    if (p && !footerSupported()) void salvaPdfWeb(p, meta);
+    else window.print();
     return;
   }
   if (èMac()) {

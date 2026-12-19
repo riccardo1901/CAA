@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 const out = "target/web-test-data";
 if (!existsSync(`${out}/manifest.json`)) {
   const fx = "crates/caa-lexicon-build/tests/fixtures";
-  execFileSync("cargo", ["run", "-q", "-p", "caa-lexicon-build", "--", "--raw", `${fx}/raw`, "--overrides", `${fx}/overrides`, "--out", out], { stdio: ["ignore", "ignore", "inherit"] });
+  execFileSync("cargo", ["run", "-q", "-p", "caa-lexicon-build", "--", "--raw", `${fx}/raw`, "--overrides", `${fx}/overrides`, "--treebank", "markit", "--out", out], { stdio: ["ignore", "ignore", "inherit"] });
 }
 const sharp = createRequire(import.meta.url)("sharp");
 const dir = `${out}/arasaac/images`;

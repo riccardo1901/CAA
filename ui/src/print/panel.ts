@@ -22,6 +22,8 @@ export interface SchedaPaginaDeps {
   getRiquadro(): boolean;
   setRiquadro(on: boolean): void;
   print(): void;
+  /** Versione web: scrive il PDF e lo fa scaricare (sempre disponibile; dove il browser non sa il piè di pagina è anche la stampa). */
+  pdf?(): void;
   /** Esc dentro la scheda: si torna dove si era. */
   esci(): void;
 }
@@ -147,6 +149,8 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
     nome.testo.textContent = t ? `il tuo nome («${t}»)` : "il tuo nome (non è ancora scritto: non si stampa niente)";
   };
   setNome("");
+  // Nella versione web non c'è un «nome di chi scrive» (niente impostazioni salvate): la casella non c'è.
+  nome.l.hidden = __CAA_WEB__;
   pie.append(
     el("p", "pg-note", "L'attribuzione ARASAAC c'è sempre. In più puoi mettere:"),
     check("il titolo", "footerTitle").l,
@@ -155,15 +159,40 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   );
 
   root.append(foglio, testo, contorni, pie);
-  root.append(el("p", "pg-note", `La dimensione dei simboli è quella dei pulsanti «Simboli» in alto: piccolo 12 mm, medio 18, grande 25, molto grande 40. ${èMac() ? "«Stampa…» prepara un PDF e lo apre in Anteprima: da lì lo stampi (⌘P) o lo salvi dove vuoi. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible." : "Per salvare un PDF, nella finestra di stampa scegli la stampante «Microsoft Print to PDF»."}`));
+  // Versione web: dove il browser sa scrivere il piè di pagina nel margine (Chromium) «Stampa…» apre la stampa del browser e
+  // «Salva come PDF» scrive il file; altrove tutto passa dal PDF scritto dal programma.
+  const webSoloPdf = __CAA_WEB__ && !footerSupported();
+  const dimensioni = "La dimensione dei simboli è quella dei pulsanti «Simboli» in alto: piccolo 12 mm, medio 18, grande 25, molto grande 40. ";
+  const notaStampa = __CAA_WEB__
+    ? webSoloPdf
+      ? "«Crea il PDF» prepara un file con i simboli: lo apri e lo stampi dal tuo dispositivo, oppure lo salvi dove vuoi. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible."
+      : "«Stampa…» apre la stampa del browser (da lì puoi anche scegliere «Salva come PDF»). Il pulsante «Salva come PDF» scrive un file PDF identico alla stampa. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible."
+    : èMac()
+      ? "«Stampa…» prepara un PDF e lo apre in Anteprima: da lì lo stampi (⌘P) o lo salvi dove vuoi. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible."
+      : "Per salvare un PDF, nella finestra di stampa scegli la stampante «Microsoft Print to PDF».";
+  root.append(el("p", "pg-note", dimensioni + notaStampa));
   // Si controlla ogni volta che la scheda si aggiorna (la scheda c'è dall'avvio, la finestra di M10 si creava ogni volta).
-  const vecchio = el("p", "pg-note warn", èMac() ? "Su Mac la stampa passa da un PDF: l'attribuzione ARASAAC (e, se vuoi, titolo, nome e numero di pagina) sta in fondo a ogni pagina." : "Il motore di pagine di questo computer è vecchio: l'attribuzione ARASAAC in fondo a ogni pagina potrebbe non comparire. Aggiorna WebView2 (o Edge) prima di stampare.");
+  const vecchio = el(
+    "p",
+    "pg-note warn",
+    webSoloPdf
+      ? "In questo browser la stampa passa da un PDF: l'attribuzione ARASAAC (e, se vuoi, titolo e numero di pagina) sta in fondo a ogni pagina."
+      : èMac()
+        ? "Su Mac la stampa passa da un PDF: l'attribuzione ARASAAC (e, se vuoi, titolo, nome e numero di pagina) sta in fondo a ogni pagina."
+        : "Il motore di pagine di questo computer è vecchio: l'attribuzione ARASAAC in fondo a ogni pagina potrebbe non comparire. Aggiorna WebView2 (o Edge) prima di stampare.",
+  );
   root.append(vecchio);
   const azioni = el("div", "pg-actions");
-  const stampa = conIcona(el("button", "primary", "Stampa…"), "stampa");
+  const stampa = conIcona(el("button", "primary", webSoloPdf ? "Crea il PDF" : "Stampa…"), "stampa");
   stampa.type = "button";
   stampa.addEventListener("click", () => deps.print());
   azioni.append(stampa);
+  if (__CAA_WEB__ && !webSoloPdf && deps.pdf) {
+    const pdf = conIcona(el("button", "", "Salva come PDF"), "stampa");
+    pdf.type = "button";
+    pdf.addEventListener("click", () => deps.pdf?.());
+    azioni.append(pdf);
+  }
   root.append(azioni);
 
   root.addEventListener("keydown", (e) => {
@@ -175,7 +204,7 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   const aggiorna = (): void => {
     const p = deps.get();
     aggiornatori.forEach((f) => f(p));
-    vecchio.hidden = footerSupported() && !èMac(); // su Mac la nota vale sempre: la stampa passa dal PDF
+    vecchio.hidden = footerSupported() && !èMac() && !webSoloPdf; // su Mac e nel web senza piè di pagina la nota vale sempre: la stampa passa dal PDF
   };
   aggiorna();
   return { root, stampa, aggiorna, setNome };

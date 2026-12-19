@@ -127,5 +127,67 @@ Testi da correggere in W5/W7 (elenco del revisore, per non perderli): `print/pan
 | Sito preparato con i dati veri e MarkIT | **13.992 file** (70% dei 20.000), **225 MB**, il file più grosso 1,4 MB (limite 25 MiB), lessico 2,6 MB compresso |
 | Prove sul sito preparato, servito con le sue intestazioni (`CAA_WEB_SITO=web/sito`) | **13 su 13**: la CSP vera non blocca niente (nessuna violazione), le cache sono giuste, `robots`/`X-Robots-Tag` presenti |
 | La prova della CSP si accorge se la CSP è sbagliata | **Sì**: togliendo `'wasm-unsafe-eval'` le prove falliscono |
-| Prove dello script del pacchetto (`npm run test:web:script`) | 15 su 15 |
+| Prove dello script del pacchetto (`npm run test:web:script`) | *(rettificato, vedi sotto: la prima volta avevo scritto «15 su 15» senza rilanciarle dopo l'ultima modifica; una falliva)* |
 | `cargo test`/`clippy`/`fmt` (nativo e wasm32) | verdi |
+
+### Revisione indipendente di W3 (Opus) e come è stata trattata
+
+Prima nota, **un mio errore**: nella prima versione di questo rapporto avevo scritto «15 su 15» per le prove dello script del pacchetto **senza rilanciarle** dopo aver reso obbligatori il tagger e le espressioni nel pacchetto: ne falliva una (il lessico di prova non aveva il tagger) e la CI «prove» sarebbe stata rossa, bloccando tutto. L'ha trovato il revisore. Ora le prove si rilanciano sempre prima di scrivere un numero.
+
+| # | Gravità | Punto | Esito |
+| --- | --- | --- | --- |
+| 1 | **alta** | La CI «prove» falliva (lessico di prova senza tagger) | **Corretto**: il lessico di prova ora ha un piccolo treebank MarkIT di prova (`crates/caa-lexicon-build/tests/fixtures/raw/treebank/markit/`) e si costruisce con `--treebank markit`; **17 su 17** prove dello script (rilanciate) |
+| 2 | media-alta | Il token Cloudflare era nell'ambiente di tutto il lavoro (`npm install`, build script…) e dei `push` | **Corretto**: nessun segreto a livello di lavoro; compaiono solo nel passo che controlla se ci sono e in quello che pubblica, che parte **solo** con `workflow_dispatch` + «pubblica» + segreti presenti |
+| 3 | media | Versione di `wrangler` non fissata; nessun controllo dopo la pubblicazione (un `wrangler` che ignora `_headers` metterebbe il sito online senza CSP) | **Corretto**: `wranglerVersion: 4.20.0`; dopo la pubblicazione un passo controlla CSP, `X-Robots-Tag`, manifesto e che `/_headers` non sia scaricabile (e fallisce se no). **Non verificabile qui** (nessun account): è la prima cosa da guardare alla prima pubblicazione |
+| 4 | media | Le prove sul sito preparato (CSP) non giravano in CI | **Corretto**: il lavoro «sito» ora esegue `web-controlla-pacchetto` su `web/sito` e `CAA_WEB_SITO=web/sito npm run test:web` |
+| 5 | media | Browser senza `DecompressionStream` (Safari < 16.4, Firefox < 113): errore tecnico | **Corretto**: messaggio chiaro «browser troppo vecchio…» (`browserNonAdatto`); browser minimo documentato: **Safari/iPadOS 16.4, Firefox 113, Chrome/Edge 80+** |
+| 6 | media-bassa | `import.meta.url === file://${argv[1]}` non parte con percorsi con spazi né su Windows (e dice «ok» senza fare niente) | **Corretto** con `pathToFileURL`; prova con cartella con spazi |
+| 7 | media-bassa | `cancel-in-progress` poteva interrompere una pubblicazione | **Corretto**: annulla solo per i `push` |
+| 8 | bassa | Pagina vecchia aperta dopo una nuova pubblicazione (file con impronta spariti) | **Corretto**: se un file non c'è più, il messaggio è «è uscita una nuova versione del sito: ricarica la pagina» (avvio e PDF) |
+| 9 | bassa | `copia()` poteva scrivere dentro un file sorgente (collegamento fisico); `rmSync(out)` senza guardia | **Corretto**: si toglie sempre la destinazione prima; `controllaUscita()` rifiuta una cartella di uscita che sia o contenga i dati, l'interfaccia o la cartella corrente. **La prova della guardia ha trovato un difetto mio** (con `/` la guardia non scattava) e l'ho corretto. La prova lavora solo su percorsi di testo: una versione precedente della prova indicava come uscita la cartella del progetto e quella madre, e il sistema di sicurezza ha giustamente bloccato il comando (se la guardia avesse avuto un difetto avrebbe cancellato dati veri) |
+| 10 | bassa | Licenze cercate rispetto alla cartella corrente e facoltative | **Corretto**: rispetto alla radice del progetto e obbligatorie |
+| 11 | bassa | Il pacchetto pubblica le licenze di ISDT e il tagger è MarkIT | **W7** (previsto) |
+| 12 | bassa | `Disallow: /` impedisce di leggere `noindex` | **Corretto**: `robots.txt` permissivo + `X-Robots-Tag: noindex` su ogni file |
+| 13 | bassa | Prove sul sito: solo la pagina, non gli altri file | **Corretto** (JavaScript, immagini, `/_headers` = 404) |
+| 14 | bassa | `wasm-bindgen` in cache di versione sbagliata; percorsi del lavoro incompleti | **Corretto** |
+
+---
+
+## W4 — Nessun dato nel browser
+
+Il grosso è stato fatto in W2 (decisione 9): ora c'è la prova completa. In più:
+
+- **Avviso prima di chiudere o ricaricare la pagina** (`ui/src/engine/web/uscita.ts`): se c'è testo non esportato, il browser chiede conferma. «Esportato» = il documento com'era all'ultimo PDF o all'ultima stampa; se si scrive ancora, l'avviso torna.
+- **«Nuovo»** chiede conferma se c'è testo (già così nell'app).
+- **Prove** (Chromium, Firefox, WebKit): foglio vuoto → nessun avviso; testo → avviso; dopo il PDF → nessun avviso; testo nuovo dopo il PDF → avviso di nuovo; `localStorage`, `sessionStorage`, IndexedDB, cookie e Cache **vuoti** dopo aver usato dimensione dell'interfaccia, riquadro e PDF.
+- **Non entra nella prima versione**: salvare o aprire file `.caa`, simboli personali, memoria «per sempre», nome di chi scrive. (Il piè di pagina può avere titolo e numero di pagina; il titolo del documento web è vuoto finché non c'è un modo di scriverlo: da decidere con l'uso.)
+
+## W5 — Stampa e PDF nel browser
+
+### Cosa è stato fatto
+
+- **`ui/src/print/pdfWeb.ts`**: il documento impaginato dall'interfaccia (`raccogliPagine`, lo stesso codice del Mac) va a **`caa-pdf` in WebAssembly** (`crates/caa-web-pdf`, caricato solo quando serve); le immagini dei simboli si prendono dal sito (cache del browser); il file si scarica. L'attribuzione ARASAAC è nel piè di **ogni** pagina (la scrive `caa-pdf`, non il browser).
+- **Chromium** (sa il piè di pagina nel margine): «Stampa…» apre la stampa del browser come su Windows, e «Salva come PDF» scrive il file. **Firefox, Safari, iPad**: l'unico pulsante è «Crea il PDF» (la stampa passa dal PDF). Testi del pannello corretti per il web (niente più «Anteprima», «Microsoft Print to PDF», «WebView2»; la casella «il tuo nome» non c'è).
+- **Chiave dell'immagine**: l'estrazione dell'id dal CSS ora riconosce anche `/img/123.webp`.
+- Il pacchetto **desktop non contiene** il modulo del PDF (controllato: nessun `.wasm` in `ui/dist`; il corpo della funzione è dentro `if (__CAA_WEB__)`; ho aggiunto il controllo in CI).
+
+### Controlli (19/12/2026)
+
+| Controllo | Chromium | Firefox 155 | WebKit (Safari) |
+| --- | --- | --- | --- |
+| Prove della versione web (con i dati veri): motore, simboli, alternative, ricerca, niente dati nel browser, niente richieste esterne… | 19 superate | 19 superate | 19 superate |
+| PDF valido, con simboli e testo | sì | sì | sì |
+| **Attribuzione su ogni pagina** (PDF di più pagine, lette una per una con `pdftotext`) | sì | sì | sì |
+| Numero di pagina se scelto; A4 verticale e orizzontale | sì | sì | sì |
+| Tablet (810 × 1080, tocco): scrivere, correggere, PDF | sì | sì | sì |
+| Immagine mancante: il PDF si crea lo stesso | sì | sì | sì |
+
+Sul sito **preparato** (`web/sito`, con la CSP vera): 21 prove superate. Prove dell'editor esistenti: **475 superate, 108 saltate, 0 fallite** (come all'inizio). **Non provato qui**: iPad e telefoni veri (WebKit su Linux non è Safari su iPad: va provato a mano in W8), Safari su Mac, Edge, tablet Android.
+
+Il PDF visto in immagine: simboli con le loro marche di plurale, passato e futuro, parole sotto, attribuzione nel piè di pagina.
+
+### Limiti noti, detti chiaro
+
+- Se si stampa con il menu del browser (non con i pulsanti del programma) su Firefox/Safari, il browser non scrive l'attribuzione su ogni pagina: c'è solo quella in fondo al testo (`print-attr-flow`). Il percorso corretto è «Crea il PDF» o Ctrl+P del programma, che passa dal PDF.
+- Il PDF si scrive sul thread della pagina (≈ 1,5 s per un documento di 90 frasi con ≈ 540 simboli, qui): su tablet lenti va misurato.
+- Sul tablet il file va in «Download» (non si apre da solo): il programma lo dice.

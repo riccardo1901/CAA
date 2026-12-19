@@ -19,9 +19,18 @@ test("intestazioni di sicurezza e di cache", async ({ request }) => {
   const file = await request.get(`/lessico/${m.files.morph_fst}`);
   expect(file.status()).toBe(200);
   expect(file.headers()["cache-control"]).toContain("immutable");
-  const wasm = (await (await request.get("/")).text()).match(/assets\/[^"']+\.js/)?.[0];
-  expect(wasm).toBeTruthy();
   expect((await request.get("/robots.txt")).status()).toBe(200);
+  // Le intestazioni valgono per ogni file, non solo per la pagina: il worker prende la sua CSP dalla propria risposta.
+  const worker = (await (await request.get("/")).text()).match(/assets\/index-[^"']+\.js/)?.[0];
+  const js = await request.get(`/${worker}`);
+  expect(js.headers()["content-security-policy"]).toContain("wasm-unsafe-eval");
+  expect(js.headers()["cache-control"]).toContain("immutable");
+  const img = await request.get(`/img/${process.env.CAA_WEB_REALI === "1" ? 5579 : 2239}.webp`);
+  expect(img.status()).toBe(200);
+  expect(img.headers()["x-robots-tag"]).toContain("noindex");
+  expect(img.headers()["cross-origin-resource-policy"]).toBe("same-origin");
+  // Il file con le regole non si deve poter scaricare dal sito.
+  expect((await request.get("/_headers")).status()).toBe(404);
   expect((await request.get("/lessico/f/non-esiste.bin")).status()).toBe(404);
 });
 

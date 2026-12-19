@@ -4,6 +4,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 const TIPI = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -37,7 +38,8 @@ export function avvia(cartella, porta) {
     const url = decodeURIComponent((req.url ?? "/").split("?")[0]);
     let rel = url.endsWith("/") ? `${url}index.html` : url;
     let file = path.join(radice, rel);
-    if (!file.startsWith(radice) || !existsSync(file) || statSync(file).isDirectory()) {
+    // Come Cloudflare: i file di configurazione del sito non si servono.
+    if (!file.startsWith(radice) || !existsSync(file) || statSync(file).isDirectory() || ["/_headers", "/_redirects"].includes(url)) {
       res.statusCode = 404;
       res.setHeader("content-type", "text/plain; charset=utf-8");
       return res.end("non trovato");
@@ -57,7 +59,7 @@ export function avvia(cartella, porta) {
   return new Promise((ok) => server.listen(porta, () => ok(server)));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const porta = Number(process.argv[3] ?? 1424);
   await avvia(process.argv[2] ?? "web/sito", porta);
   console.log(`http://localhost:${porta}`);

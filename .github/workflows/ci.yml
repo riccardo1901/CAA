@@ -30,6 +30,8 @@ jobs:
       - run: cargo check -p caa-engine -p caa-bridge -p caa-web -p caa-web-pdf -p caa-doc -p caa-pdf --target wasm32-unknown-unknown
       - run: npm install
       - run: npm run build
+      # Il pacchetto dell'app desktop non deve contenere moduli WebAssembly della versione web (pesano 4,5 MB).
+      - run: test -z "$(ls ui/dist/assets/*.wasm 2>/dev/null)"
       # Ogni risorsa e libreria usata deve avere attribuzione e licenza (docs/RISORSE.json).
       - run: npm run controlla:attribuzioni
 

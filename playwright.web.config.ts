@@ -17,8 +17,14 @@ process.env.CAA_WEB_REALI = path.resolve(dati) === path.resolve("data/build") ? 
 const sito = process.env.CAA_WEB_SITO;
 if (sito) process.env.CAA_WEB_REALI = existsSync(`${sito}/img/5579.webp`) ? "1" : "0";
 
+// Browser: di solito solo Chromium; `CAA_WEB_BROWSERS=chromium,firefox,webkit` li prova tutti (le prove di motore, stampa e PDF
+// devono dare lo stesso risultato in ognuno: Firefox e Safari non sanno il piè di pagina nel margine, e per questo il PDF è
+// scritto dal programma).
+const browser = (process.env.CAA_WEB_BROWSERS ?? "chromium").split(",") as Array<"chromium" | "firefox" | "webkit">;
+
 export default defineConfig({
   testDir: "tests/web",
+  projects: browser.map((browserName) => ({ name: browserName, use: { browserName } })),
   timeout: 60_000,
   fullyParallel: false,
   workers: 1,

@@ -71,7 +71,8 @@ export function chiaveDaSfondo(bg: string): number | null {
   // Tra virgolette l'indirizzo può contenere parentesi (nelle prove: «hsl(…)»); senza, finisce alla prima.
   const m = bg.match(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)/);
   if (!m) return null;
-  const n = (m[1] ?? m[2] ?? m[3] ?? "").match(/[/#](\d+)(?:\?.*)?$/);
+  // «…/123» (app), «…#123» (prove), «…/img/123.webp» (versione web).
+  const n = (m[1] ?? m[2] ?? m[3] ?? "").match(/[/#](\d+)(?:\.webp)?(?:\?.*)?$/);
   return n ? Number(n[1]) : null;
 }
 

@@ -1,13 +1,13 @@
 // Prove dello script che prepara il sito (node --test scripts/web-pacchetto.test.mjs).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { controllaLimiti, costruisci, intestazioni } from "./web-pacchetto.mjs";
+import { controllaLimiti, controllaUscita, costruisci, intestazioni } from "./web-pacchetto.mjs";
 
 test("intestazioni: CSP stretta, nessun indirizzo esterno, entro i limiti di Cloudflare", () => {
   for (const pubblico of [false, true]) {
@@ -60,7 +60,7 @@ test("costruisci: lessico con impronta, pittogrammi, licenze, intestazioni", () 
   assert.ok(immagini.every((f) => /^\d+\.webp$/.test(f)));
   assert.equal(gunzipSync(readFileSync(path.join(out, "lessico", m.files.images))).length, immagini.length * 4);
   assert.ok(existsSync(path.join(out, "licenze")));
-  assert.match(readFileSync(path.join(out, "robots.txt"), "utf8"), /Disallow: \//);
+  assert.match(readFileSync(path.join(out, "robots.txt"), "utf8"), /Allow: \//);
   assert.match(readFileSync(path.join(out, "_headers"), "utf8"), /X-Robots-Tag: noindex/);
   assert.ok(existsSync(path.join(out, "index.html")));
   // Una seconda costruzione dà gli stessi nomi.
@@ -68,5 +68,26 @@ test("costruisci: lessico con impronta, pittogrammi, licenze, intestazioni", () 
   costruisci({ dati: path.resolve(dati), ui, out: out2, pubblico: true });
   const m2 = JSON.parse(readFileSync(path.join(out2, "lessico/manifest.json"), "utf8"));
   assert.deepEqual(m2.files, m.files);
-  assert.match(readFileSync(path.join(out2, "robots.txt"), "utf8"), /Allow: \//);
+  assert.doesNotMatch(readFileSync(path.join(out2, "_headers"), "utf8"), /X-Robots-Tag/);
+});
+
+test("controllaUscita: la cartella di uscita non può essere né contenere dati, interfaccia o cartella corrente (solo percorsi, niente disco)", () => {
+  const o = { dati: "/p/data/build", ui: "/p/ui/dist-web", cwd: "/p/progetto" };
+  for (const out of ["/p/data/build", "/p/data", "/p/ui/dist-web", "/p/ui", "/p/progetto", "/p", "/"]) {
+    assert.throws(() => controllaUscita(out, o), /non può essere o contenere/, out);
+  }
+  // Va bene una cartella a parte (anche dentro il progetto, come web/sito).
+  for (const out of ["/p/progetto/web/sito", "/altrove/sito", "/p/data/build-altro"]) {
+    assert.doesNotThrow(() => controllaUscita(out, { ...o, cwd: "/p/progetto" }), out);
+  }
+});
+
+test("lo script parte anche da un percorso con spazi (confronto fra indirizzi file)", () => {
+  const d = mkdtempSync(path.join(tmpdir(), "caa con spazi-"));
+  mkdirSync(path.join(d, "scripts"));
+  // Una copia dello script in una cartella con spazi: se non partisse uscirebbe con 0 e senza messaggi.
+  for (const f of ["web-pacchetto.mjs", "web-pacchetto-lib.mjs"]) writeFileSync(path.join(d, "scripts", f), readFileSync(path.join("scripts", f)));
+  const r = spawnSync("node", [path.join(d, "scripts/web-pacchetto.mjs"), "--dati", path.join(d, "non-esiste"), "--ui", d, "--out", path.join(d, "out")], { encoding: "utf8" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /manca il lessico/);
 });

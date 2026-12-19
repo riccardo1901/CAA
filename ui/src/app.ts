@@ -98,7 +98,9 @@ function enterEngineMode(client: EngineClient | null, info: EngineInfo | null): 
     () => (session ? void session.newDocument(exampleDoc()) : confirmReplace(() => exampleDoc())()),
   );
   bars.collegaPannello(pannello); // la scheda «Pagina» (M11-5): le impostazioni di stampa accanto al foglio
-  if (!__CAA_WEB__ && !client?.web) attachMemoryTab(pannello); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
+  if (!__CAA_WEB__ && !client?.web) attachMemoryTab(pannello);
+  // Versione web: avviso prima di chiudere la pagina con del testo non esportato (non si salva niente nel browser).
+  if (__CAA_WEB__) void import("./engine/web/uscita").then((m) => m.installaAvvisoUscita(view)); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»
   // Per le prove automatiche: le preferenze del documento (stampa, contorno, dimensione) senza passare dai pulsanti,
   // che in M11 cambiano posto. Nessun effetto per il docente.
   Object.assign((window as unknown as { caaProto: object }).caaProto, { getPrefs: bars.getPrefs, setPrefs: bars.setPrefs, setAuthor: bars.setAuthor });
@@ -275,7 +277,10 @@ export function startApp(mount: HTMLElement): void {
             const leave = session ? await session.prepareClose().catch(() => false) : true;
             if (leave) await t.finestra.exitApp();
           })
-          .catch((e: unknown) => console.error("chiusura della finestra non collegata:", e));
+          .catch((e: unknown) => {
+            console.error("chiusura della finestra non collegata:", e);
+            hooks.notice?.("Attenzione: chiudendo la finestra i documenti potrebbero non salvarsi. Salva con calma prima di uscire.", "avviso");
+          });
         t.engineInfo().then(
           (info) => {
             enterEngineMode(info.ok ? t.tauriClient() : null, info);

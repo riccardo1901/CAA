@@ -29,6 +29,13 @@ on:
       - "crates/caa-web-pdf/**"
       - "crates/caa-bridge/**"
       - "crates/caa-engine/**"
+      - "crates/caa-lexicon-build/**"
+      - "crates/caa-pdf/**"
+      - "crates/caa-store/**"
+      - "lexicon/**"
+      - "Cargo.lock"
+      - "docs/licenze/**"
+      - "docs/LICENZE-*.txt"
       - "scripts/web-*"
       - "web/**"
       - "tests/web/**"
@@ -37,7 +44,8 @@ on:
 
 concurrency:
   group: web-${{ github.ref }}
-  cancel-in-progress: true
+  # Un nuovo push annulla le prove in corso, ma NON una pubblicazione lanciata a mano (si interromperebbe a metà).
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
   contents: read
@@ -65,7 +73,7 @@ jobs:
         with:
           path: ~/.cargo/bin/wasm-bindgen
           key: wasm-bindgen-${{ env.WASM_BINDGEN }}
-      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked
+      - run: wasm-bindgen --version 2>/dev/null | grep -q "${{ env.WASM_BINDGEN }}" || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked --force
       - run: npm install
       - name: Browser per le prove
         run: npx playwright install --with-deps chromium
@@ -82,9 +90,6 @@ jobs:
     needs: prove
     runs-on: ubuntu-latest
     timeout-minutes: 120
-    env:
-      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -99,7 +104,7 @@ jobs:
         with:
           path: ~/.cargo/bin/wasm-bindgen
           key: wasm-bindgen-${{ env.WASM_BINDGEN }}
-      - run: command -v wasm-bindgen || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked
+      - run: wasm-bindgen --version 2>/dev/null | grep -q "${{ env.WASM_BINDGEN }}" || cargo install wasm-bindgen-cli --version ${{ env.WASM_BINDGEN }} --locked --force
       - run: npm install
       # Gli stessi dati grezzi (e la stessa cache) dell'installer: i 14.000 pittogrammi non si riscaricano a ogni pubblicazione.
       - name: Cache dei dati grezzi
@@ -131,6 +136,10 @@ jobs:
           npm run test:web
       - name: Pacchetto del sito e controllo dei limiti del piano gratuito
         run: node scripts/web-pacchetto.mjs ${{ inputs.pubblico && '--pubblico' || '' }}
+      - name: Controllo del pacchetto finito (nessun codice Tauri, nessuna richiesta esterna, nessuna memoria del browser)
+        run: node scripts/web-controlla-pacchetto.mjs web/sito
+      - name: Prove sul sito preparato, con le sue intestazioni (CSP, cache)
+        run: CAA_WEB_SITO=web/sito npm run test:web
       - uses: actions/upload-artifact@v6
         with:
           name: sito-web
@@ -138,14 +147,38 @@ jobs:
           retention-days: 14
           compression-level: 1
           if-no-files-found: error
+      # I segreti stanno solo qui, nei passi che li usano: non nell'ambiente di `npm install`, dei build script o dei test.
+      - name: Ci sono i segreti dell'account Cloudflare?
+        id: cf
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica }}
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: echo "ok=$([ -n "$T" ] && [ -n "$A" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Pubblica su Cloudflare
-        if: ${{ inputs.pubblica && env.CF_TOKEN != '' && env.CF_ACCOUNT != '' }}
+        id: deploy
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica && steps.cf.outputs.ok == 'true' }}
         uses: cloudflare/wrangler-action@v3
         with:
+          wranglerVersion: "4.20.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config web/wrangler.jsonc
+      - name: Controllo del sito pubblicato (intestazioni e lessico)
+        if: ${{ steps.deploy.outcome == 'success' }}
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+          PUBBLICO: ${{ inputs.pubblico }}
+        run: |
+          set -eu
+          echo "Controllo $URL"
+          H=$(curl -fsSI "$URL/")
+          echo "$H" | grep -qi '^content-security-policy:.*wasm-unsafe-eval' || { echo "::error::manca la CSP sul sito pubblicato: toglierlo dalla rete e controllare web/sito/_headers"; exit 1; }
+          if [ "$PUBBLICO" != "true" ]; then echo "$H" | grep -qi '^x-robots-tag:.*noindex' || { echo "::error::manca X-Robots-Tag: noindex"; exit 1; }; fi
+          curl -fsS "$URL/lessico/manifest.json" | grep -q '"schema": *1'
+          if curl -fsS -o /dev/null "$URL/_headers" 2>/dev/null; then echo "::error::il file _headers è visibile pubblicamente"; exit 1; fi
+          echo "Sito pubblicato e controllato."
       - name: Pubblicazione richiesta ma account non configurato
-        if: ${{ inputs.pubblica && (env.CF_TOKEN == '' || env.CF_ACCOUNT == '') }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.pubblica && steps.cf.outputs.ok != 'true' }}
         run: |
           echo "::warning::Pubblicazione richiesta, ma mancano i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID: il sito è stato solo preparato (artifact «sito-web»)."

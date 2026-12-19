@@ -9,7 +9,7 @@ import { engineStats, setPolicy, tokenAt } from "./editor/engineSymbols";
 import { canMerge, groupAction } from "./editor/groups";
 import { hooks } from "./editor/menuHooks";
 import { DEFAULT_PRINT, type PrintPrefs } from "./docs/prefs";
-import { applyPrintPrefs as applyPrintStyle, printNow } from "./print/print";
+import { applyPrintPrefs as applyPrintStyle, printNow, salvaPdfWeb } from "./print/print";
 import { setOneLine } from "./editor/printLines";
 import { creaSchedaPagina } from "./print/panel";
 import type { PannelloLaterale } from "./side/panel";
@@ -429,6 +429,10 @@ export function createBars(
     print: () => {
       applyPrintPrefs(printPrefs, printMeta());
       printNow(printPrefs, printMeta());
+    },
+    pdf: () => {
+      applyPrintPrefs(printPrefs, printMeta());
+      void salvaPdfWeb(printPrefs, printMeta());
     },
     esci: () => {
       if (pannello?.sopra()) pannello.chiudi();
