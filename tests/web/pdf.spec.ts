@@ -153,7 +153,8 @@ test("prima di chiudere la pagina con del testo non esportato il browser chiede 
   await apriSchedaPagina(page);
   await scarica(page, nomePdf(browserName));
   await expect.poll(chiede, { message: "dopo il PDF" }).toBe(false);
-  await page.locator(".ProseMirror").click();
+  await page.locator(".ProseMirror").focus(); // non un clic al centro: con pochi simboli lì può esserci il pannello laterale
+  await page.keyboard.press("Control+End");
   await page.keyboard.type(" Ancora.");
   expect(await chiede(), "testo nuovo dopo il PDF").toBe(true);
 });
@@ -241,7 +242,8 @@ test("l'avviso prima di chiudere: la stampa annullata non conta, il testo scritt
   const download = page.waitForEvent("download");
   await page.locator(".page-panel").getByRole("button", { name: nomePdf(browserName) }).click();
   // Mentre il PDF si prepara si scrive ancora: quel testo non può essere nel PDF.
-  await page.locator(".ProseMirror").click();
+  await page.locator(".ProseMirror").focus();
+  await page.keyboard.press("Control+End");
   await page.keyboard.type(" Altro testo scritto dopo.");
   await (await download).path();
   await expect(page.getByText(/PDF pronto/)).toBeVisible({ timeout: 15_000 });
