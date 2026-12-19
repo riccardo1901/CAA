@@ -39,6 +39,9 @@ export function libreriePerWeb() {
   return { rust, npm };
 }
 
+/** Librerie il cui pacchetto non porta il file di licenza: si usa la copia presa dal loro repository (docs/licenze/). */
+const TESTI_DEL_REPOSITORY = { krilla: ["krilla-LICENSE-MIT.txt", "krilla-NOTICE.txt"] };
+
 const FILE_LICENZA = /^(licen[cs]e|copying|notice|unlicense|copyright)([-_.].*)?$/i;
 
 /** I testi delle licenze e gli avvisi di copyright di tutte le librerie del sito, presi dai loro file (MIT, BSD, Unicode… chiedono di
@@ -53,6 +56,11 @@ export function raccogliTestiLicenze({ rust, npm }) {
   const aggiungi = (chiave, licenza, dir) => {
     out.push("=".repeat(100), `${chiave} — ${licenza}`, "=".repeat(100));
     const file = dir && existsSync(dir) ? readdirSync(dir).filter((f) => FILE_LICENZA.test(f)).sort() : [];
+    const copie = TESTI_DEL_REPOSITORY[chiave.split(" ")[0]];
+    if (!file.length && copie) {
+      for (const f of copie) out.push(`--- ${f} (dal repository della libreria: il pacchetto non la include) ---`, readFileSync(path.join(root, "docs/licenze", f), "utf8").trimEnd(), "");
+      return copie.length;
+    }
     if (!file.length) out.push("(il pacchetto della libreria non contiene un file di licenza: vale la licenza dichiarata sopra)", "");
     for (const f of file) out.push(`--- ${f} ---`, readFileSync(path.join(dir, f), "utf8").trimEnd(), "");
     return file.length;

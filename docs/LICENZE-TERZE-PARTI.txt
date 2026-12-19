@@ -78,6 +78,8 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 -----------
 Il programma usa librerie libere (Tauri, ProseMirror, Rust e relative dipendenze). Elenco e licenze: LICENZE-DIPENDENZE.txt.
 Nessuna è sotto GPL o AGPL; cinque sono sotto MPL-2.0 (licenza a livello di file, codice non modificato).
+Krilla (scrittura dei PDF, MIT OR Apache-2.0, © 2024 Laurenz Stampfl): il suo pacchetto non include il testo della licenza, che sta
+in docs/licenze/krilla-LICENSE-MIT.txt, con i suoi riconoscimenti (krilla-NOTICE.txt).
 Su Windows il programma usa il motore di Microsoft Edge (WebView2), installato dal sistema.
 
 
