@@ -393,7 +393,7 @@ Prese dal Prof. Riccardo Ceo il 19 dicembre 2026 (messaggio in sessione); la num
 | # | Tema | Decisione | Effetto sul piano |
 | --- | --- | --- | --- |
 | 1 | Repository | **Nessun fork** dallo stesso account (GitHub non lo permette). **Si lavora sul ramo `claude/versione-web-analisi`** nello stesso repository; se fare il merge su `main` si decide più avanti. | Nessuna modifica a `main`; le milestone si accumulano sul ramo. |
-| 2 | ARASAAC | **Si parte subito con il lavoro tecnico**; la lettera ad ARASAAC la scrive e la invia l'utente (bozza in `docs/LETTERA-ARASAAC.md`). | Il lancio pubblico resta in attesa della risposta o di una scelta consapevole. |
+| 2 | ARASAAC | **Si parte subito con il lavoro tecnico**; la lettera ad ARASAAC la scrive e la invia l'utente (la bozza è stata tolta dal repository dopo l'ok di ARASAAC). | Il lancio pubblico resta in attesa della risposta o di una scelta consapevole. |
 | 3 | Account Cloudflare | **Lo crea l'utente quando serve.** | W3 prepara pacchetto e flusso, ma **non può pubblicare** finché non ci sono account e segreti. |
 | 4 | Treebank | **MarkIT per il web** (si prova). Desktop invariato (ISDT). | W3 costruisce il pacchetto web con `tagger.bin` da MarkIT. |
 | 5 | Nome e indirizzo | **Indirizzo gratuito** (`*.workers.dev`) per cominciare. | Nessun dominio da gestire. |

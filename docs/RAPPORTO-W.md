@@ -287,7 +287,6 @@ Nota aperta: `build_id` del lessico è uguale con ISDT e con MarkIT (si calcola 
 
 - [`docs/PUBBLICARE-IL-SITO.md`](PUBBLICARE-IL-SITO.md): account gratuito, gettone con permessi minimi, ambiente GitHub protetto, prima pubblicazione, cosa guardare, come toglierlo, come renderlo pubblico.
 - [`docs/GIRO-DI-PROVA-WEB.md`](GIRO-DI-PROVA-WEB.md): le prove a mano su PC, iPad, Mac, Chromebook, tablet Android, Firefox (scrivere, correggere, PDF e stampa, chiudere, senza rete, privacy, aggiornamento).
-- [`docs/LETTERA-ARASAAC.md`](LETTERA-ARASAAC.md): bozza in italiano e spagnolo (la firma e l'invio sono tuoi).
 
 ### Il quadro, in numeri (19/12/2026)
 
