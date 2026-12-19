@@ -52,6 +52,13 @@ try {
   errori.push(`elenco delle librerie non aggiornato: ${String(e.stderr || e.stdout || e.message).trim()} (rilancia: node scripts/licenze-dipendenze.mjs)`);
 }
 
+// Librerie della versione web (sito)
+try {
+  execFileSync("node", [join(radice, "scripts/licenze-dipendenze-web.mjs"), "--controlla"], { cwd: radice, stdio: "pipe" });
+} catch (e) {
+  errori.push(`elenco delle librerie della versione web non aggiornato: ${String(e.stderr || e.stdout || e.message).trim()} (rilancia: node scripts/licenze-dipendenze-web.mjs)`);
+}
+
 if (errori.length) {
   console.error("Attribuzioni NON in regola:\n- " + errori.join("\n- "));
   process.exit(1);

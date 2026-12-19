@@ -111,6 +111,18 @@ node scripts/fetch-arasaac-images.mjs     # ~14.000 pittogrammi a 500 px in WebP
 node scripts/report-m1.mjs                # rapporto con conteggi, etichette Morph-it!, categorie ARASAAC
 ```
 
+# Versione web (ramo `claude/versione-web-analisi`; piano in docs/VERSIONE-WEB.md, rapporti in docs/RAPPORTO-W.md)
+node scripts/web-wasm.mjs                  # motore e PDF in WebAssembly -> ui/src/engine/web/pkg/ (serve wasm-bindgen-cli 0.2.130)
+npm run web:build                          # interfaccia web -> ui/dist-web (senza codice Tauri)
+cargo run --release -p caa-lexicon-build -- --treebank markit --out target/web-dati   # lessico del sito (tagger su MarkIT, CC BY 4.0)
+node scripts/web-parita.mjs                # parità motore nativo ↔ WebAssembly (1.440 richieste; serve data/build)
+node scripts/web-pacchetto.mjs --dati target/web-dati   # prepara web/sito (impronte, gzip, _headers, service worker) e controlla i limiti
+npm run test:web                           # prove con il motore vero (Chromium); CAA_WEB_BROWSERS=chromium,firefox,webkit per tutti
+CAA_WEB_SITO=web/sito npm run test:web     # le stesse sul sito PREPARATO, con le sue intestazioni (CSP, cache) e il service worker
+npm run test:web:script                    # prove degli script del pacchetto
+# La versione web non salva niente nel browser (decisione 9) e non ha biblioteca, Drive, correzioni, simboli personali, memoria.
+# L'attribuzione ARASAAC deve stare su OGNI pagina di PDF e stampa anche nel web; i testi non lasciano mai il browser.
+
 Nota per gli script di scarico: dentro il container cloud Node ha bisogno di `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`; sul PC normale non serve nulla. Il sito di Unibo (Morph-it!) rifiuta con 402 ogni User-Agent diverso da quello di curl, per questo `fetch-morphit.mjs` chiama `curl`.
 
 Su Linux, per compilare l'app servono le librerie di sistema elencate nel job `linux` di `.github/workflows/ci.yml`.

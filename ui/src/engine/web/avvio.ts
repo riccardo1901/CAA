@@ -2,6 +2,7 @@
 // all'interfaccia con il motore (la stessa strada dell'app desktop, `enterEngineMode`).
 import type { EngineClient, EngineInfo } from "../client";
 import { webClient } from "./client";
+import { registraServiceWorker } from "./offline";
 
 /** I browser più vecchi non hanno WebAssembly, i worker o `DecompressionStream` (Safari prima della 16.4, Firefox prima della 113):
  *  un messaggio chiaro invece di un errore tecnico. Restituisce il motivo, o `null` se va tutto bene. */
@@ -40,6 +41,8 @@ export function avviaWeb(root: HTMLElement, entra: (client: EngineClient | null,
     (info) => {
       finito();
       entra(client, info);
+      // Dopo che tutto è pronto: il service worker prepara in sottofondo l'uso senza rete.
+      registraServiceWorker();
     },
     (e: unknown) => {
       finito();

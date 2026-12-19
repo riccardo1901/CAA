@@ -43,7 +43,8 @@ on:
       - "vite.config.ts"
 
 concurrency:
-  group: web-${{ github.ref }}
+  # Gruppi separati per i push e per le esecuzioni a mano: un push non può annullare una pubblicazione in corso.
+  group: web-${{ github.ref }}-${{ github.event_name }}
   # Un nuovo push annulla le prove in corso, ma NON una pubblicazione lanciata a mano (si interromperebbe a metà).
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
@@ -171,6 +172,7 @@ jobs:
           PUBBLICO: ${{ inputs.pubblico }}
         run: |
           set -eu
+          [ -n "$URL" ] || { echo "::error::l'indirizzo della pubblicazione non è arrivato da wrangler: controllare a mano il sito (CSP, X-Robots-Tag)"; exit 1; }
           echo "Controllo $URL"
           H=$(curl -fsSI "$URL/")
           echo "$H" | grep -qi '^content-security-policy:.*wasm-unsafe-eval' || { echo "::error::manca la CSP sul sito pubblicato: toglierlo dalla rete e controllare web/sito/_headers"; exit 1; }

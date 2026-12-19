@@ -1,0 +1,24 @@
+UD Italian MarkIT — licenza
+===========================
+
+MarkIT: Italian Treebank of Marked Structures (Universal Dependencies, repository UD_Italian-MarkIT, versione r2.17).
+Autori: Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli (Fondazione Bruno Kessler, Trento).
+Pagina: https://universaldependencies.org/treebanks/it_markit/
+
+Licenza (dal file LICENSE.txt del treebank):
+
+  The treebank is licensed under the Creative Commons License Attribution 4.0 International.
+  The complete license text is available at:
+  http://creativecommons.org/licenses/by/4.0/legalcode
+
+Sintesi in italiano (non sostituisce il testo ufficiale): si può copiare, ridistribuire e adattare il materiale, anche a scopo
+commerciale, citando gli autori, indicando la licenza e dicendo se sono state fatte modifiche.
+
+Da citare:
+  Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli. «It is MarkIT That is New: An Italian Treebank of Marked Constructions».
+  Proceedings of the Eighth Italian Conference on Computational Linguistics (CLiC-it 2021), 2022.
+
+Come lo usa il programma (solo nella versione web): dalle frasi di addestramento (it_markit-ud-train.conllu) si ricavano
+frequenze aggregate (categorie di parola e loro sequenze) nel file treebank/tagger.bin. I testi del treebank non sono nel
+programma. Il file tagger.bin della versione web è quindi un'opera derivata sotto la stessa licenza CC BY 4.0; l'app per Windows
+e Mac usa invece ISDT (vedi licenze\ISDT-LICENSE.txt).

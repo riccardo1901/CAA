@@ -3,6 +3,7 @@
 //   node scripts/web-pacchetto.mjs [--dati data/build] [--ui ui/dist-web] [--out web/sito] [--pubblico]
 // Senza `--pubblico` il sito chiede ai motori di ricerca di non indicizzarlo (intestazione X-Robots-Tag: noindex): si
 // toglie solo quando si decide di annunciarlo (vedi docs/VERSIONE-WEB.md, decisioni 2 e 10).
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -48,6 +49,10 @@ export function intestazioni({ pubblico }) {
     regola("/lessico/f/*", [["Cache-Control", "public, max-age=31536000, immutable"], ["Cross-Origin-Resource-Policy", "same-origin"]]),
     // L'elenco dei file del lessico si ricontrolla a ogni apertura: è così che arriva un aggiornamento.
     regola("/lessico/manifest.json", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
+    // Il service worker e l'elenco dell'app si ricontrollano sempre: è così che il browser scopre una versione nuova.
+    regola("/sw.js", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
+    regola("/manifest.webmanifest", [["Cache-Control", "public, max-age=0, must-revalidate"]]),
+    regola("/icone/*", [["Cache-Control", "public, max-age=86400"]]),
     // I pittogrammi hanno un numero fisso (ARASAAC può correggerne uno): un mese.
     regola("/img/*", [["Cache-Control", "public, max-age=2592000"], ["Cross-Origin-Resource-Policy", "same-origin"]]),
     "",
@@ -112,6 +117,49 @@ export function controllaUscita(out, { dati, ui, cwd }) {
   }
 }
 
+/** Il service worker: dal modello `web/sw.template.js`, con la versione (impronta di TUTTI i file che precarica: cambia a ogni
+ *  modifica) e l'elenco dei file di base (pagina, script, caratteri, motore, PDF, lessico). Non precarica pittogrammi né licenze. */
+export function scriviServiceWorker(out, radice) {
+  const modello = path.join(radice, "web/sw.template.js");
+  if (!existsSync(modello)) return;
+  const url = [];
+  const aggiungi = (dir, prefisso) => {
+    for (const f of readdirSync(dir).sort()) {
+      const p = path.join(dir, f);
+      if (statSync(p).isDirectory()) aggiungi(p, `${prefisso}${f}/`);
+      else url.push(`${prefisso}${f}`);
+    }
+  };
+  for (const cartella of ["assets", "lessico", "icone"]) if (existsSync(path.join(out, cartella))) aggiungi(path.join(out, cartella), `/${cartella}/`);
+  const precarica = ["/", "/index.html", "/manifest.webmanifest", ...url];
+  const h = createHash("sha256");
+  for (const u of precarica) {
+    const file = path.join(out, u === "/" ? "index.html" : u.slice(1));
+    h.update(`${u}\0`).update(readFileSync(file)).update("\0");
+  }
+  const versione = h.digest("hex").slice(0, 16);
+  const testo = readFileSync(modello, "utf8").replace("__VERSIONE__", versione).replace("__PRECACHE__", JSON.stringify(precarica, null, 1));
+  writeFileSync(path.join(out, "sw.js"), testo);
+  return { versione, file: precarica.length };
+}
+
+/** Le licenze pubblicate devono corrispondere ai dati pubblicati: se il tagger del manifesto è addestrato su MarkIT, nel sito ci sono il
+ *  testo di MarkIT e la citazione nei crediti, e NON quello di ISDT (che non si usa); se è ISDT, il contrario. */
+export function controllaLicenzeDelTagger(dati, out) {
+  const m = JSON.parse(readFileSync(path.join(dati, "manifest.json"), "utf8"));
+  const lic = String(m.tagger?.license ?? "");
+  const terze = readFileSync(path.join(out, "licenze/LICENZE-TERZE-PARTI.txt"), "utf8");
+  const ha = (f) => existsSync(path.join(out, "licenze", f));
+  if (/MarkIT/.test(lic)) {
+    if (!ha("MarkIT-LICENSE.txt")) throw new Error("il tagger è addestrato su MarkIT ma nel sito manca licenze/MarkIT-LICENSE.txt");
+    if (!/MarkIT/.test(terze)) throw new Error("il tagger è addestrato su MarkIT ma LICENZE-TERZE-PARTI.txt non lo cita");
+    // ISDT non si usa nel sito: il suo testo (con «research purposes only») non si pubblica.
+    rmSync(path.join(out, "licenze/ISDT-LICENSE.txt"), { force: true });
+  } else if (/ISDT/.test(lic)) {
+    if (!ha("ISDT-LICENSE.txt")) throw new Error("il tagger è addestrato su ISDT ma nel sito manca licenze/ISDT-LICENSE.txt");
+  }
+}
+
 export function costruisci({ dati, ui, out, pubblico }) {
   if (!existsSync(path.join(dati, "manifest.json"))) throw new Error(`manca il lessico in ${dati} (cargo run --release -p caa-lexicon-build -- --treebank markit)`);
   if (!existsSync(path.join(ui, "index.html"))) throw new Error(`manca l'interfaccia in ${ui} (npm run web:build)`);
@@ -149,11 +197,26 @@ export function costruisci({ dati, ui, out, pubblico }) {
   const lic = path.join(radice, "docs/licenze");
   if (!existsSync(lic)) throw new Error(`mancano i testi delle licenze (${lic})`);
   copiaCartella(lic, path.join(out, "licenze"));
-  for (const f of ["docs/LICENZE-TERZE-PARTI.txt", "docs/LICENZE-DIPENDENZE.txt"]) {
+  for (const f of ["docs/LICENZE-TERZE-PARTI.txt", "docs/LICENZE-DIPENDENZE-WEB.txt"]) {
     if (!existsSync(path.join(radice, f))) throw new Error(`manca ${f}`);
     copia(path.join(radice, f), path.join(out, "licenze", path.basename(f)));
   }
 
+  // App installabile e uso senza rete: manifesto, icone (l'icona del programma, di Prof. Riccardo Ceo) e service worker.
+  if (existsSync(path.join(radice, "web/manifest.webmanifest"))) {
+    copia(path.join(radice, "web/manifest.webmanifest"), path.join(out, "manifest.webmanifest"));
+    copia(path.join(radice, "src-tauri/icons/128x128@2x.png"), path.join(out, "icone/icona-256.png"));
+    copia(path.join(radice, "src-tauri/icons/icon.png"), path.join(out, "icone/icona-512.png"));
+  }
+  // Informativa sulla privacy. Con segnaposto «DA COMPLETARE» (chi pubblica, contatti) il sito non può essere reso pubblico.
+  const informativa = path.join(radice, "web/informativa.html");
+  if (!existsSync(informativa)) throw new Error("manca web/informativa.html");
+  if (pubblico && /DA COMPLETARE/.test(readFileSync(informativa, "utf8"))) {
+    throw new Error("web/informativa.html ha ancora parti «DA COMPLETARE» (chi pubblica, contatti): con --pubblico non si può");
+  }
+  copia(informativa, path.join(out, "informativa.html"));
+  controllaLicenzeDelTagger(dati, out);
+  scriviServiceWorker(out, radice);
   writeFileSync(path.join(out, "_headers"), intestazioni({ pubblico }));
   // Senza `--pubblico` l'indicizzazione si vieta con `X-Robots-Tag: noindex` su ogni file; il robots.txt resta permissivo perché un
   // `Disallow` impedirebbe ai motori di leggere proprio quell'intestazione.

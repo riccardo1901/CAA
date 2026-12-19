@@ -11,6 +11,7 @@ import "./css/dialogs.css";
 import "./css/docs.css";
 import "./css/page.css";
 import "./css/sheet.css";
+import "./css/web.css";
 import { startApp } from "./app";
 
 const root = document.querySelector<HTMLDivElement>("#app");

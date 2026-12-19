@@ -6,7 +6,8 @@ import { èMac } from "../ui/piattaforma";
 import { preparaPagineMac } from "./pagineMac";
 import { raccogliPagine } from "./pdfMac";
 import { hooks } from "../editor/menuHooks";
-import { segnaEsportato } from "../engine/web/uscita";
+import { DEFAULT_PRINT } from "../docs/prefs";
+import { documentoAttuale, segnaEsportato } from "../engine/web/uscita";
 
 export const ATTRIBUTION =
   "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
@@ -77,6 +78,13 @@ export function applyPrintPrefs(p: PrintPrefs, meta: PrintMeta): void {
   // come negli altri motori vecchi l'attribuzione va in fondo al testo.
   const mac = èMac();
   root.classList.toggle("p-nofooter", noFooter);
+  // Versione web senza piè di pagina nel margine (Firefox, Safari, iPad): se si stampa dal MENU del browser, non c'è modo di
+  // mettere l'attribuzione ARASAAC su ogni pagina. Piuttosto che stampare pittogrammi senza attribuzione, in stampa si mostra
+  // una pagina che indirizza a «Crea il PDF» (che ha l'attribuzione su ogni pagina). Vedi css/web.css.
+  if (__CAA_WEB__) {
+    root.classList.toggle("p-web-solopdf", !footerSupported());
+    if (!footerSupported()) ensureAvvisoStampaWeb();
+  }
   root.classList.toggle("p-mac", mac);
   if (noFooter) ensureFlowAttribution();
   pageStyle.textContent = pageRule(p, meta, !(noFooter && mac));
@@ -85,6 +93,24 @@ export function applyPrintPrefs(p: PrintPrefs, meta: PrintMeta): void {
 /** Il motore di pagine sa scrivere il piè di pagina nel margine (Chromium 131+, che ha la regola dei riquadri)? */
 export function footerSupported(): boolean {
   return typeof (window as unknown as { CSSMarginRule?: unknown }).CSSMarginRule !== "undefined";
+}
+
+/** Versione web: la pagina che esce se si stampa dal menu del browser dove non si può scrivere il piè di pagina su ogni pagina. */
+function ensureAvvisoStampaWeb(): void {
+  if (document.querySelector(".web-stampa-avviso")) return;
+  const d = document.createElement("div");
+  d.className = "web-stampa-avviso";
+  d.id = "web-stampa-avviso";
+  const h = document.createElement("h1");
+  h.textContent = "Per stampare i simboli usa «Crea il PDF»";
+  const p1 = document.createElement("p");
+  p1.textContent =
+    "Questo browser non scrive il piè di pagina con le fonti su ogni pagina stampata. Nel programma apri la scheda «Pagina» e scegli «Crea il PDF»: il PDF si apre e si stampa dal tuo dispositivo e ha l'attribuzione dei pittogrammi su ogni pagina.";
+  const p2 = document.createElement("p");
+  p2.className = "web-stampa-attr";
+  p2.textContent = ATTRIBUTION;
+  d.append(h, p1, p2);
+  document.body.append(d);
 }
 
 /** L'attribuzione in fondo al testo: serve solo se il motore non scrive il piè di pagina nel margine (si vede solo in stampa). */
@@ -134,6 +160,25 @@ function stampaMacDiRipiego(p: PrintPrefs | undefined, meta: PrintMeta): void {
 /** Versione web: il PDF scritto dal programma (`caa-pdf` in WebAssembly) è la strada per i browser che non scrivono il piè di
  *  pagina nel margine (Firefox, Safari, iPad…): l'attribuzione ARASAAC è su ogni pagina. Si scarica il file. */
 let pdfWebInCorso = false;
+/** Il pannello «Pagina» mostra qui il link «Scarica il PDF» (un tocco nuovo dell'utente: Safari può rifiutare un download partito
+ *  dopo diverse attese). */
+let alPdfPronto: ((url: string, nome: string) => void) | null = null;
+export function registraPdfPronto(f: (url: string, nome: string) => void): void {
+  alPdfPronto = f;
+}
+
+/** Un errore del PDF in parole semplici. */
+export function messaggioErrorePdf(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/\b404\b|Failed to fetch dynamically imported module|Importing a module script failed/i.test(m)) {
+    return "È uscita una nuova versione del sito: ricarica la pagina e riprova.";
+  }
+  if (/unreachable|out of memory|memory access|allocation|RangeError|troppe pagine|troppi elementi/i.test(m)) {
+    return "Il documento è troppo grande per questo dispositivo: dividilo in più parti (per esempio una o due pagine alla volta) e crea un PDF per ognuna.";
+  }
+  return `Non sono riuscito a preparare il PDF: ${m}`;
+}
+
 export async function salvaPdfWeb(p: PrintPrefs, meta: PrintMeta): Promise<void> {
   // Il corpo sta DENTRO `if (__CAA_WEB__)`: nell'app desktop Vite lo elimina del tutto e nel pacchetto non finisce il modulo del PDF.
   if (__CAA_WEB__) {
@@ -141,6 +186,9 @@ export async function salvaPdfWeb(p: PrintPrefs, meta: PrintMeta): Promise<void>
     pdfWebInCorso = true;
     hooks.notice?.("Preparo il PDF…", "info");
     try {
+      // Il documento esportato è quello che c'è ADESSO: se si scrive ancora mentre il PDF si prepara, quel testo non è nel PDF
+      // e l'avviso prima di chiudere deve restare.
+      const esportato = documentoAttuale();
       const doc = await raccogliPagine({
         orizzontale: p.orientation === "landscape",
         margineMm: p.margin,
@@ -148,15 +196,15 @@ export async function salvaPdfWeb(p: PrintPrefs, meta: PrintMeta): Promise<void>
         titolo: meta.title.trim(),
         piede: pieMac(p, meta),
       });
-      const { creaPdfWeb, scaricaPdf } = await import("./pdfWeb");
-      scaricaPdf(await creaPdfWeb(doc), meta.title);
-      segnaEsportato();
-      hooks.notice?.("PDF pronto: lo trovi nei file scaricati. Aprilo per stamparlo o salvarlo.", "ok");
+      const { creaPdfWeb, scaricaPdf, nomeFilePdf } = await import("./pdfWeb");
+      const blob = await creaPdfWeb(doc);
+      scaricaPdf(blob, meta.title);
+      segnaEsportato(esportato);
+      alPdfPronto?.(URL.createObjectURL(blob), nomeFilePdf(meta.title));
+      hooks.notice?.("PDF pronto: lo trovi nei file scaricati. Se non è partito, usa «Scarica il PDF» qui sotto.", "ok");
     } catch (e) {
       console.error("PDF non riuscito:", e);
-      const m = e instanceof Error ? e.message : String(e);
-      const nuova = /\b404\b|Failed to fetch dynamically imported module|Importing a module script failed/i.test(m);
-      hooks.notice?.(nuova ? "È uscita una nuova versione del sito: ricarica la pagina e riprova." : `Non sono riuscito a preparare il PDF: ${m}`, "errore");
+      hooks.notice?.(messaggioErrorePdf(e), "errore");
     } finally {
       pdfWebInCorso = false;
     }
@@ -171,7 +219,8 @@ export function printNow(p?: PrintPrefs, meta: PrintMeta = { title: "", author: 
   // Versione web: dove il browser sa scrivere il piè di pagina nel margine (Chromium) si stampa come su Windows; altrove la
   // stampa passa dal PDF scritto dal programma, che ha l'attribuzione su ogni pagina.
   if (__CAA_WEB__) {
-    if (p && !footerSupported()) void salvaPdfWeb(p, meta);
+    // Senza impostazioni (non dovrebbe succedere) si usano quelle di partenza: mai la stampa del browser senza piè di pagina.
+    if (!footerSupported()) void salvaPdfWeb(p ?? DEFAULT_PRINT, meta);
     else window.print();
     return;
   }

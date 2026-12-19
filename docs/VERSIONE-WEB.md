@@ -1,7 +1,7 @@
 # Versione web dell'Editor CAA su Cloudflare (piano gratuito): analisi e piano
 
 Data dell'analisi: **18 dicembre 2026**. Ramo di lavoro: `claude/versione-web-analisi` (nessuna modifica a `main`, nessun codice di produzione, nessuna pull request).
-Stato: **proposta da approvare** dal Prof. Riccardo Ceo. Questo documento non cambia né la specifica né il programma.
+Stato: **analisi approvata il 19/12/2026 con le decisioni della sezione 10; milestone W1–W7 eseguite sul ramo** (rapporti, misure e revisioni indipendenti in [`RAPPORTO-W.md`](RAPPORTO-W.md); guide in [`PUBBLICARE-IL-SITO.md`](PUBBLICARE-IL-SITO.md) e [`GIRO-DI-PROVA-WEB.md`](GIRO-DI-PROVA-WEB.md)). Dove il codice ha poi divergito da questa analisi (documenti nel browser eliminati, lessico compresso con gzip, PDF in un worker, pagina di avviso per la stampa dal menu), vale il rapporto.
 
 Come leggerlo: la sezione 0 riassume tutto in una pagina; le sezioni 1–9 seguono le nove domande della richiesta; in fondo ci sono le divergenze trovate, le decisioni che spettano a te e le misure ripetibili.
 

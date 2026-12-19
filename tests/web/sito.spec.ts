@@ -54,3 +54,25 @@ test("con la CSP vera l'editor funziona e nessuna regola viene violata", async (
   const dalPagina = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
   expect([...violazioni, ...dalPagina]).toEqual([]);
 });
+
+test("informativa e licenze: pubblicate, con la CSP, e quelle giuste per i dati pubblicati", async ({ request, page }) => {
+  const info = await request.get("/informativa.html");
+  expect(info.status()).toBe(200);
+  expect(info.headers()["content-security-policy"]).toContain("default-src 'self'");
+  const testo = await info.text();
+  expect(testo).toContain("non lascia il tuo dispositivo");
+  expect(testo).toContain("Sergio Palao per ARASAAC");
+  // Il tagger del sito è addestrato su MarkIT: c'è il suo testo, non quello di ISDT; l'elenco delle librerie è quello del sito.
+  expect((await request.get("/licenze/MarkIT-LICENSE.txt")).status()).toBe(200);
+  expect((await request.get("/licenze/ISDT-LICENSE.txt")).status()).toBe(404);
+  expect((await request.get("/licenze/LICENZE-TERZE-PARTI.txt")).status()).toBe(200);
+  const lib = await (await request.get("/licenze/LICENZE-DIPENDENZE-WEB.txt")).text();
+  expect(lib).toContain("wasm-bindgen");
+  expect(lib).not.toMatch(/\btauri\b/i);
+  // La pagina si apre senza violare la CSP.
+  const violazioni: string[] = [];
+  page.on("console", (m) => /Content Security Policy|Refused to/i.test(m.text()) && violazioni.push(m.text()));
+  await page.goto("/informativa.html");
+  await expect(page.getByRole("heading", { name: "Informativa sulla privacy" })).toBeVisible();
+  expect(violazioni).toEqual([]);
+});

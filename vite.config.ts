@@ -42,6 +42,17 @@ function datiWeb(dir: string): Plugin {
   };
 }
 
+/** Solo nella versione web: il manifesto dell'app installabile e il colore della barra del browser. */
+function manifestoWeb(): Plugin {
+  return {
+    name: "caa-manifesto-web",
+    transformIndexHtml: () => [
+      { tag: "link", attrs: { rel: "manifest", href: "/manifest.webmanifest" }, injectTo: "head" },
+      { tag: "meta", attrs: { name: "theme-color", content: "#2456b3" }, injectTo: "head" },
+    ],
+  };
+}
+
 // Il frontend sta in ui/. App desktop: la build finisce in ui/dist (letta da Tauri). Versione web (`--mode web`): ui/dist-web.
 export default defineConfig(({ mode }) => {
   const web = mode === "web";
@@ -50,7 +61,7 @@ export default defineConfig(({ mode }) => {
     root: "ui",
     clearScreen: false,
     define: { __APP_VERSION__: JSON.stringify(pkg.version), __CAA_WEB__: JSON.stringify(web) },
-    plugins: web && dati ? [datiWeb(path.resolve(dati))] : [],
+    plugins: [...(web ? [manifestoWeb()] : []), ...(web && dati ? [datiWeb(path.resolve(dati))] : [])],
     server: { port: 1420, strictPort: true },
     worker: { format: "es" as const },
     build: { outDir: web ? "dist-web" : "dist", emptyOutDir: true, target: "es2021" },

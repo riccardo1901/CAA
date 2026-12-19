@@ -98,6 +98,7 @@ function enterEngineMode(client: EngineClient | null, info: EngineInfo | null): 
     () => (session ? void session.newDocument(exampleDoc()) : confirmReplace(() => exampleDoc())()),
   );
   bars.collegaPannello(pannello); // la scheda «Pagina» (M11-5): le impostazioni di stampa accanto al foglio
+  // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»; non c'è nella versione web.
   if (!__CAA_WEB__ && !client?.web) attachMemoryTab(pannello);
   // Versione web: avviso prima di chiudere la pagina con del testo non esportato (non si salva niente nel browser).
   if (__CAA_WEB__) void import("./engine/web/uscita").then((m) => m.installaAvvisoUscita(view)); // M11-7: la scheda «Memoria» (Cosa ricordo, I miei simboli), dopo «Pagina»

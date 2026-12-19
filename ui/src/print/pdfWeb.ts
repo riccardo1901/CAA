@@ -43,16 +43,24 @@ async function scaricaImmagini(doc: DocumentoPdf): Promise<{ chiavi: Uint32Array
   return { chiavi: Uint32Array.from(chiavi), offset: Uint32Array.from(offset), blob };
 }
 
-/** Scrive il PDF del documento (già impaginato da `raccogliPagine`). */
+/** Scrive il PDF del documento (già impaginato da `raccogliPagine`). Il lavoro lo fa un worker usa-e-getta: la pagina non si blocca e la
+ *  memoria del modulo WebAssembly (decine di MB per un documento con molti simboli) torna al sistema a lavoro finito. */
 export async function creaPdfWeb(doc: DocumentoPdf): Promise<Blob> {
-  const [{ default: init, scrivi }, { default: wasmUrl }] = await Promise.all([
-    import("../engine/web/pkg/caa_web_pdf.js"),
-    import("../engine/web/pkg/caa_web_pdf_bg.wasm?url"),
-  ]);
-  await init({ module_or_path: wasmUrl });
   const imm = await scaricaImmagini(doc);
-  const bytes = scrivi(JSON.stringify(doc), imm.chiavi, imm.offset, imm.blob);
-  return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  const w = new Worker(new URL("./pdfWorker.ts", import.meta.url), { type: "module" });
+  try {
+    const bytes = await new Promise<Uint8Array>((ok, err) => {
+      w.onmessage = (ev: MessageEvent<{ ok: true; bytes: Uint8Array } | { ok: false; error: string }>) => {
+        if (ev.data.ok) ok(ev.data.bytes);
+        else err(new Error(ev.data.error));
+      };
+      w.onerror = (ev) => err(new Error(ev.message || "il modulo del PDF si è fermato"));
+      w.postMessage({ doc: JSON.stringify(doc), chiavi: imm.chiavi, offset: imm.offset, blob: imm.blob }, [imm.blob.buffer]);
+    });
+    return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  } finally {
+    w.terminate();
+  }
 }
 
 /** Un nome di file sicuro dal titolo del documento. */

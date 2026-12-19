@@ -1,0 +1,76 @@
+LIBRERIE DI TERZI NELLA VERSIONE WEB
+====================================
+
+Elenco generato da scripts/licenze-dipendenze-web.mjs. Ogni libreria è usata secondo la sua licenza; quando una libreria
+offre due licenze («MIT OR Apache-2.0») si usa quella che si preferisce. I testi completi sono nei siti dei rispettivi
+progetti (crates.io e npmjs.com) e nel codice sorgente di ciascuna libreria. Non ci sono librerie GPL o AGPL.
+
+RUST (compilato in WebAssembly: motore e PDF): 80 librerie
+-----------------------------------------------------------------
+
+MIT OR Apache-2.0  (41)
+  arrayvec 0.7.9, base64 0.22.1, bitflags 2.13.2, bumpalo 3.20.4, cfg-if 1.0.5, crc32fast 1.5.5, fdeflate 0.3.7,
+  flate2 1.1.11, font-types 0.11.3, gif 0.14.2, hashbrown 0.17.2, image-webp 0.2.5, itoa 1.0.19, krilla 0.8.2,
+  log 0.4.35, num-traits 0.2.19, pdf-writer 0.15.0, png 0.18.1, polycool 0.4.0, proc-macro2 1.0.107, quote 1.0.47,
+  read-fonts 0.39.2, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, siphasher 1.0.4,
+  skrifa 0.42.1, smallvec 1.16.6, stable_deref_trait 1.2.1, subsetter 0.2.6, syn 3.0.10, ttf-parser 0.25.1,
+  unicode-script 0.5.9, wasm-bindgen 0.2.130, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130,
+  wasm-bindgen-shared 0.2.130, weezl 0.1.12, write-fonts 0.48.1, xmp-writer 0.3.3
+
+MIT  (10)
+  color_quant 1.1.0, core_maths 0.1.1, float-cmp 0.9.0, imagesize 0.14.0, libm 0.2.16, rustybuzz 0.20.1,
+  simd-adler32 0.3.10, strict-num 0.1.1, synstructure 0.14.0, zmij 1.0.23
+
+Apache-2.0 OR MIT  (4)
+  equivalent 1.0.3, indexmap 2.14.2, kurbo 0.13.1, rustc-hash 2.1.3
+
+Unicode-3.0  (4)
+  yoke 0.8.4, yoke-derive 0.8.4, zerofrom 0.1.8, zerofrom-derive 0.1.8
+
+Zlib OR Apache-2.0 OR MIT  (3)
+  bytemuck 1.25.2, bytemuck_derive 1.12.1, tinyvec 1.13.3
+
+MIT/Apache-2.0  (3)
+  quick-error 2.0.1, unicode-bidi-mirroring 0.4.0, unicode-ccc 0.4.0
+
+(MIT OR Apache-2.0) AND Unicode-3.0  (3)
+  unicode-ident 1.0.27, unicode-normalization 0.1.26, unicode-properties 0.1.5
+
+Unlicense OR MIT  (2)
+  byteorder-lite 0.1.0, memchr 2.8.3
+
+Unlicense/MIT  (2)
+  fst 0.4.7, utf8-ranges 1.0.5
+
+MIT OR Zlib OR Apache-2.0  (2)
+  miniz_oxide 0.8.9, miniz_oxide 0.9.1
+
+MIT OR Apache-2.0 OR Zlib  (2)
+  zune-core 0.5.4, zune-jpeg 0.5.15
+
+0BSD OR MIT OR Apache-2.0  (1)
+  adler2 2.0.1
+
+BSD-2-Clause  (1)
+  arrayref 0.3.9
+
+Apache-2.0 OR BSL-1.0  (1)
+  ryu 1.0.23
+
+BSD-3-Clause  (1)
+  tiny-skia-path 0.12.0
+
+JAVASCRIPT (interfaccia): 14 librerie
+--------------------------------------------
+
+MIT  (11)
+  @emnapi/runtime 1.11.3, orderedmap 2.1.1, prosemirror-commands 1.7.2, prosemirror-history 1.5.2,
+  prosemirror-keymap 1.2.3, prosemirror-model 1.25.13, prosemirror-state 1.4.4, prosemirror-transform 1.12.7,
+  prosemirror-view 1.43.1, rope-sequence 1.3.4, w3c-keyname 2.2.8
+
+OFL-1.1  (2)
+  @fontsource/atkinson-hyperlegible 5.3.0, @fontsource/lexend 5.3.0
+
+0BSD  (1)
+  tslib 2.9.1
+

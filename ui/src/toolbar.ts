@@ -518,6 +518,17 @@ export function createBars(
   // dopo 6 secondi, anche quando era un errore.
   hooks.notice = (message, tipo = "avviso") => void notifica(message, { tipo });
   statusbar.append(doubtInfo, wordsInfo, errorInfo);
+  if (__CAA_WEB__) {
+    // Versione web: la fonte dei pittogrammi e l'informativa sempre sotto gli occhi (non solo dentro «Informazioni»).
+    const fonti = el("span", "web-fonti");
+    const attr = el("span", "", "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), CC BY-NC-SA");
+    const priv = el("a", "", "Privacy");
+    priv.href = "/informativa.html";
+    priv.target = "_blank";
+    priv.rel = "noopener";
+    fonti.append(attr, " · ", priv);
+    statusbar.append(fonti);
+  }
   // «Motore attivo» non si scrive più: si dice solo se c'è un problema.
   if (info?.ok && (!info.tagger || !info.expressions)) {
     const manca = [!info.tagger ? "la disambiguazione" : "", !info.expressions ? "le espressioni di più parole" : ""].filter(Boolean).join(" e ");

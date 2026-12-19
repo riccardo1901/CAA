@@ -9,6 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 const REALI = process.env.CAA_WEB_REALI === "1";
 const TESTO = REALI ? "Metti il sale nell'acqua. Ieri sono andato a scuola." : "L'ape e gli occhiali alla scuola media.";
 const ATTRIBUZIONE = "Sergio Palao per ARASAAC";
+/** L'attribuzione intera, come la scrive il programma (spazi e a capo normalizzati). */
+const ATTRIBUZIONE_INTERA = "Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), proprietà del Governo d'Aragona, licenza CC BY-NC-SA.";
+const normalizza = (t: string): string => t.replace(/\s+/g, " ");
 const simboli = (page: Page) => page.locator('.ProseMirror .w[style*="--img"]');
 
 async function apri(page: Page, senzaPiedeNelMargine = false): Promise<void> {
@@ -70,7 +73,7 @@ test("più pagine: l'attribuzione è su OGNI pagina, e il numero di pagina se sc
   expect(n).toBeGreaterThanOrEqual(2);
   for (let i = 1; i <= n; i++) {
     const t = testoPagina(f, i);
-    expect(t, `pagina ${i}`).toContain(ATTRIBUZIONE);
+    expect(normalizza(t), `pagina ${i}`).toContain(ATTRIBUZIONE_INTERA);
     expect(t, `pagina ${i}`).toContain(`pag. ${i}`);
   }
 });
@@ -171,4 +174,76 @@ test.describe("tablet (810 × 1080, tocco)", () => {
     // La carta resta A4 (595 × 842 pt) anche se lo schermo è più stretto del solito.
     expect(execFileSync("pdfinfo", [f], { encoding: "utf8" })).toMatch(/Page size:\s+595\.\d+ x 841\.\d+/);
   });
+});
+
+test("stampa dal MENU del browser senza piè di pagina nel margine: niente pittogrammi senza attribuzione", async ({ page }) => {
+  // Firefox e Safari (iPad compreso) non sanno scrivere il piè di pagina su ogni pagina: in stampa esce solo l'avviso con
+  // l'attribuzione, che manda a «Crea il PDF». Si prova simulando la stampa (stile `print`) senza `CSSMarginRule`.
+  await apri(page, true);
+  await page.keyboard.type(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await page.emulateMedia({ media: "print" });
+  const avviso = page.locator(".web-stampa-avviso");
+  await expect(avviso).toBeVisible();
+  expect(normalizza((await avviso.textContent()) ?? "")).toContain(ATTRIBUZIONE_INTERA);
+  await expect(page.locator(".sheet")).toBeHidden();
+  await expect(page.locator(".ProseMirror")).toBeHidden();
+  // Sullo schermo l'avviso non si vede e il foglio c'è.
+  await page.emulateMedia({ media: "screen" });
+  await expect(avviso).toBeHidden();
+  await expect(page.locator(".sheet")).toBeVisible();
+});
+
+test("Chromium con piè di pagina nel margine: la stampa dal menu resta com'è (foglio, nessun avviso)", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "solo Chromium sa il piè di pagina nel margine");
+  await apri(page);
+  await page.keyboard.type(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".web-stampa-avviso")).toHaveCount(0);
+  await expect(page.locator(".sheet")).toBeVisible();
+});
+
+test("iPad (piattaforma «MacIntel» con tocco, niente piè di pagina nel margine): «Crea il PDF» funziona", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { get: () => "MacIntel" });
+    Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 });
+  });
+  await apri(page, true);
+  await page.keyboard.type(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  await apriSchedaPagina(page);
+  const f = await scarica(page, "Crea il PDF");
+  expect(normalizza(testoPagina(f, 1))).toContain(ATTRIBUZIONE_INTERA);
+  // Il link «Scarica il PDF» (un nuovo tocco, dove il download automatico può essere rifiutato) compare.
+  await expect(page.locator(".page-panel").getByRole("button", { name: "Scarica il PDF" })).toBeVisible();
+});
+
+test("l'avviso prima di chiudere: la stampa annullata non conta, il testo scritto mentre il PDF si prepara resta da esportare", async ({ page, browserName }) => {
+  const chiede = (): Promise<boolean> =>
+    page.evaluate(() => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+  // Le immagini arrivano piano: il PDF ci mette un po' e c'è il tempo di scrivere ancora.
+  await page.route(/\/img\/\d+\.webp$/, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1200));
+    await r.continue();
+  });
+  await apri(page);
+  await page.keyboard.type(TESTO);
+  await expect.poll(async () => simboli(page).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
+  // Una stampa (anche annullata) emette `afterprint`: non vale come esportazione.
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  expect(await chiede(), "dopo una stampa annullata").toBe(true);
+  await apriSchedaPagina(page);
+  const download = page.waitForEvent("download");
+  await page.locator(".page-panel").getByRole("button", { name: nomePdf(browserName) }).click();
+  // Mentre il PDF si prepara si scrive ancora: quel testo non può essere nel PDF.
+  await page.locator(".ProseMirror").click();
+  await page.keyboard.type(" Altro testo scritto dopo.");
+  await (await download).path();
+  await expect(page.getByText(/PDF pronto/)).toBeVisible({ timeout: 15_000 });
+  expect(await chiede(), "testo scritto mentre il PDF si preparava").toBe(true);
 });

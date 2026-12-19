@@ -46,6 +46,15 @@ Attenzione: la licenza originale dice che i dati sono rilasciati «for research 
 statistiche aggregate (frequenze), senza i testi, per uno scopo educativo e non commerciale.
 
 
+4b. STATISTICHE DI DISAMBIGUAZIONE NELLA VERSIONE WEB (file treebank/tagger.bin del sito)
+-----------------------------------------------------------------------------------------
+Nella versione web il file tagger.bin è costruito dal treebank UD Italian MarkIT (Universal Dependencies, versione r2.17), non da ISDT.
+Autori: Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli (Fondazione Bruno Kessler). https://universaldependencies.org/treebanks/it_markit/
+Licenza: Creative Commons Attribuzione 4.0 Internazionale (CC BY 4.0). Testo: licenze\MarkIT-LICENSE.txt.
+Da citare: Teresa Paccosi, Alessio Palmero Aprosio, Sara Tonelli, «It is MarkIT That is New: An Italian Treebank of Marked Constructions»,
+CLiC-it 2021. Modifiche: dai testi si ricavano solo frequenze aggregate; i testi del treebank non sono nel programma.
+
+
 5. CARATTERI (inclusi nel programma)
 ------------------------------------
 Atkinson Hyperlegible, Copyright 2020 Braille Institute of America, Inc.
@@ -70,6 +79,14 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 Il programma usa librerie libere (Tauri, ProseMirror, Rust e relative dipendenze). Elenco e licenze: LICENZE-DIPENDENZE.txt.
 Nessuna è sotto GPL o AGPL; cinque sono sotto MPL-2.0 (licenza a livello di file, codice non modificato).
 Su Windows il programma usa il motore di Microsoft Edge (WebView2), installato dal sistema.
+
+
+7a. VERSIONE WEB (sito)
+-----------------------
+La versione web usa, oltre a quanto sopra: wasm-bindgen (MIT OR Apache-2.0) e le sue dipendenze per far girare il motore e il PDF nel
+browser (WebAssembly); l'elenco completo, con le licenze, è in LICENZE-DIPENDENZE-WEB.txt. Il testo scritto dall'utente non lascia il
+browser e non viene salvato. Il service worker del sito tiene in memoria solo i file del programma e i pittogrammi già visti.
+I materiali prodotti con i pittogrammi ARASAAC (stampe e PDF) restano sotto CC BY-NC-SA e non si possono usare a scopo commerciale.
 
 
 7b. ICONA E AUTORE

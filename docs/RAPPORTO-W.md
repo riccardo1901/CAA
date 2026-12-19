@@ -191,3 +191,69 @@ Il PDF visto in immagine: simboli con le loro marche di plurale, passato e futur
 - Se si stampa con il menu del browser (non con i pulsanti del programma) su Firefox/Safari, il browser non scrive l'attribuzione su ogni pagina: c'è solo quella in fondo al testo (`print-attr-flow`). Il percorso corretto è «Crea il PDF» o Ctrl+P del programma, che passa dal PDF.
 - Il PDF si scrive sul thread della pagina (≈ 1,5 s per un documento di 90 frasi con ≈ 540 simboli, qui): su tablet lenti va misurato.
 - Sul tablet il file va in «Download» (non si apre da solo): il programma lo dice.
+
+### Revisione indipendente di W4 e W5 (Opus) e come è stata trattata
+
+Il revisore ha verificato, tra l'altro, che l'attribuzione non venga tagliata (titolo di 200 caratteri, margine di 40 mm, foglio vuoto, orizzontale), che i testi e i comportamenti di Windows e Mac in `panel.ts` restino identici, e che la nuova regola per l'id dell'immagine non cambi nessun caso esistente (23 prove Mac/Pagina verdi). Punti trovati:
+
+| # | Gravità | Punto | Esito |
+| --- | --- | --- | --- |
+| 1 | **media-alta** | Stampando dal **menu** del browser su Firefox, Safari, iPad, l'attribuzione ARASAAC non è su ogni pagina (solo in fondo al testo): contro la regola «ogni stampa» | **Corretto**: in quei browser, se si stampa dal menu esce **una sola pagina di avviso** («Per stampare i simboli usa “Crea il PDF”») con l'attribuzione, e il foglio non si stampa; i pittogrammi senza attribuzione non escono mai. Prova automatica (stile `print`, senza `CSSMarginRule`). Scoperta durante la correzione: una regola esistente di `sheet.css` («`body > :not(#app)`», con un id) batteva la mia; risolto con un id |
+| 2 | media | `afterprint` segnava «esportato» anche se la stampa era annullata → testo perso senza avviso | **Corretto**: solo il PDF scaricato conta; prova |
+| 3 | media | `segnaEsportato()` guardava il documento a fine lavoro: testo scritto mentre il PDF si prepara non era nel PDF ma l'avviso spariva | **Corretto**: si segna il documento preso **prima** di misurare; prova con immagini rallentate |
+| 4 | media-bassa | La concorrenza del flusso poteva annullare una pubblicazione con un push | **Corretto**: gruppi separati per evento |
+| 5 | media-bassa | PDF scritto sul thread della pagina; memoria del modulo mai liberata; errori criptici | **Corretto**: worker usa-e-getta (`terminate()` dopo ogni PDF); errori in italiano («documento troppo grande per questo dispositivo: dividilo in più parti»; «è uscita una nuova versione: ricarica») |
+| 6 | bassa | Il download parte dopo varie attese, fuori dal gesto dell'utente (Safari) | **Corretto**: dopo il PDF compare il link **«Scarica il PDF»** (nuovo tocco); prova. *Da provare su iPad vero in W8* |
+| 7 | bassa | Su iPad `beforeunload` non avvisa | **Dichiarato** nel pannello: «Questo programma non salva niente nel browser: crea il PDF prima di chiudere la pagina» |
+| 8 | bassa | `printNow` senza impostazioni faceva `window.print()` senza piè | **Corretto** (impostazioni di partenza) |
+| 9 | bassa | Controllo dopo la pubblicazione con indirizzo vuoto | **Corretto** |
+| 10 | bassa | Prove deboli (solo «Sergio Palao per ARASAAC»; tablet senza piattaforma iPad) | **Rafforzate**: confronto con l'attribuzione **intera** su ogni pagina; prova «iPad» con piattaforma `MacIntel` e tocco |
+| 11 | stile | Commento finito sulla riga sbagliata in `app.ts` | **Corretto** |
+
+---
+
+## W6 — Uso senza rete
+
+### Cosa è stato fatto
+
+- **Service worker** (`web/sw.template.js` → `sw.js`, scritto da `scripts/web-pacchetto.mjs`): precarica i file del programma (pagina, script, caratteri, motore, PDF, lessico: ≈ 4,4 MB) e tiene i pittogrammi già visti. **Mai testi**: nessuna richiesta li contiene. Versione = impronta di tutti i file precaricati: cambia a ogni modifica.
+- **Aggiornamento**: una versione nuova installa la sua cache, prende il controllo (`skipWaiting` + `clients.claim`) e cancella le cache vecchie dei file del programma. I file hanno l'impronta nel nome: non si mescolano versioni; solo la pagina (`index.html`) e l'elenco del lessico si ricontrollano in rete (con ritorno alla copia se non c'è rete).
+- **App installabile**: `manifest.webmanifest`, icone (l'icona del programma di Prof. Riccardo Ceo), colore del tema. **`ui/src/engine/web/offline.ts`**: registrazione del service worker (solo nel sito vero) e `cancellaDatiDelSito()`.
+- Scelta di progetto: i pittogrammi si caricano a richiesta (decisione 6), quindi senza rete funzionano le **parole già viste**; «Scarica tutto» non c'è.
+
+### Controlli
+
+| Controllo | Esito |
+| --- | --- |
+| Aggiornamento da una versione A a una B (due pacchetti veri, stessa porta, collegamento spostato): installa, prende il controllo, **cancella la cache di A**, la pagina nuova si vede, senza rete si apre dalla cache | Chromium, Firefox, WebKit (la parte «senza rete» in WebKit non si può simulare con Playwright: «internal error») |
+| La prova si accorge se il service worker non cancella le cache vecchie | **Sì** (mutazione: la prova fallisce) |
+| Sito vero preparato: dopo il primo caricamento, senza rete, ricaricare e riscrivere le stesse parole → stessi simboli, **nessuna richiesta fallita** | Chromium e Firefox (6 esecuzioni su 6 dopo aver tolto una instabilità della prova, che scriveva lettera per lettera e chiedeva ogni volta immagini di parole a metà diverse) |
+| Quel che il browser tiene: solo `index.html`, manifesto, `/assets/`, `/lessico/`, `/icone/`, `/img/<numero>.webp`; mai testi, mai richieste con parole nell'indirizzo; `localStorage` e IndexedDB vuoti | Chromium, Firefox, WebKit |
+
+---
+
+## W7 — Licenze, informativa, sicurezza
+
+### Cosa è stato fatto
+
+- **MarkIT attribuito ovunque, nello stesso commit** (regola di `CLAUDE.md`): voce in `docs/RISORSE.json`, sezione 4b e 7a di `docs/LICENZE-TERZE-PARTI.txt`, testo `docs/licenze/MarkIT-LICENSE.txt` (con la citazione di Paccosi, Palmero Aprosio, Tonelli), riga in `README.md`, voce nella schermata Informazioni. `npm run controlla:attribuzioni` (8 risorse) verde.
+- **Elenco delle librerie del sito** (`scripts/licenze-dipendenze-web.mjs` → `docs/LICENZE-DIPENDENZE-WEB.txt` e JSON per la schermata): 80 crate Rust (WebAssembly) e 14 pacchetti JavaScript, **senza Tauri**; tutte MIT/Apache/BSD/Zlib/Unlicense/Unicode, caratteri OFL; nessuna GPL/AGPL. Il controllo delle attribuzioni in CI ora controlla anche questo elenco.
+- **Informazioni (versione web)**: MarkIT al posto di ISDT; niente più «cartella del programma», «funziona senza Internet… i documenti restano sul tuo computer»; collegamenti a informativa, licenze, librerie; il pulsante «Cancella i file tenuti da questo sito» (service worker e cache).
+- **In fondo alla pagina**, sempre visibile: «Pittogrammi: Sergio Palao per ARASAAC (arasaac.org), CC BY-NC-SA · Privacy».
+- **Informativa** (`web/informativa.html`, in italiano semplice): che cosa non lascia il dispositivo, che cosa vede il servizio di hosting (IP, file richiesti, **numeri dei pittogrammi**, non il testo), che cosa tiene il browser, bambini, licenze, diritti. Ha due segnaposto espliciti «DA COMPLETARE» (chi pubblica, contatti): **con quei segnaposto lo script rifiuta `--pubblico`** (prova automatica).
+- **Il pacchetto controlla che le licenze corrispondano ai dati**: tagger MarkIT ⇒ nel sito c'è il testo di MarkIT e **non** quello di ISDT (con «research purposes only»); sito senza licenze ⇒ errore.
+- **Sicurezza** (già in W3, ora provata anche sul sito vero con tutte le funzioni): CSP stretta senza host esterni, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, `X-Frame-Options`, `noindex`, `/_headers` non scaricabile, nessuna richiesta esterna, nessuna API di memoria nel pacchetto (tranne la Cache API del service worker, e solo lì).
+- **`CLAUDE.md`, `README.md`, `docs/VERSIONE-WEB.md`** aggiornati (comandi web, stato). **`docs/PUBBLICARE-IL-SITO.md`** (guida passo passo per l'account Cloudflare, il gettone, i segreti, la prima pubblicazione e il controllo dopo) e **`docs/GIRO-DI-PROVA-WEB.md`** (prove a mano sui dispositivi).
+
+### Controlli (19/12/2026)
+
+| Controllo | Esito |
+| --- | --- |
+| Prove dell'editor esistenti (`--grep-invert @perf`) | **475 superate, 108 saltate, 0 fallite** (come all'inizio; il foglio congelato non cambia) |
+| `cargo test --workspace` (compresa l'app) / `fmt` / `clippy` (nativo e wasm32) | 373 prove, 0 fallite / ok / nessun avviso |
+| Prove della versione web, server di sviluppo, dati veri | Chromium 27, Firefox 26, WebKit 26 superate (le saltate sono quelle del sito preparato o specifiche di un browser) |
+| Prove sul **sito preparato** con le sue intestazioni e il service worker (`CAA_WEB_SITO=web/sito`) | Chromium 33 superate; Firefox 32; WebKit 31 |
+| Prove degli script (`npm run test:web:script`) | 18 su 18 |
+| Pacchetto: file / limite | 14.000 su 20.000; il più grosso 3,7 MB su 25 MiB; 229 MB |
+| `controlla-pacchetto` sul sito finito | nessun codice Tauri, nessuna richiesta esterna, nessuna API di memoria (eccetto `sw.js`) |
+| `controlla:attribuzioni` | in regola (8 risorse + librerie app + librerie sito) |

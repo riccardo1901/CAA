@@ -3,7 +3,7 @@
 // Prima (M10) era una finestra con il velo scuro: le impostazioni sono le stesse e vanno nel documento come prima.
 // Qui c'è anche «Riquadro attorno a simbolo e parola» (prima «Contorna simbolo e parola», nella barra degli strumenti).
 import type { PrintPrefs } from "../docs/prefs";
-import { footerSupported } from "./print";
+import { footerSupported, registraPdfPronto } from "./print";
 import { conIcona } from "../ui/icons";
 import { èMac } from "../ui/piattaforma";
 
@@ -171,6 +171,8 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
       ? "«Stampa…» prepara un PDF e lo apre in Anteprima: da lì lo stampi (⌘P) o lo salvi dove vuoi. Nel PDF il carattere «Normale» diventa Atkinson Hyperlegible."
       : "Per salvare un PDF, nella finestra di stampa scegli la stampante «Microsoft Print to PDF».";
   root.append(el("p", "pg-note", dimensioni + notaStampa));
+  // Il web non salva niente (nessun dato nel browser) e su tablet il browser non avvisa prima di chiudere: lo si dice.
+  if (__CAA_WEB__) root.append(el("p", "pg-note", "Questo programma non salva niente nel browser: crea il PDF prima di chiudere la pagina."));
   // Si controlla ogni volta che la scheda si aggiorna (la scheda c'è dall'avvio, la finestra di M10 si creava ogni volta).
   const vecchio = el(
     "p",
@@ -187,6 +189,19 @@ export function creaSchedaPagina(deps: SchedaPaginaDeps): SchedaPagina {
   stampa.type = "button";
   stampa.addEventListener("click", () => deps.print());
   azioni.append(stampa);
+  if (__CAA_WEB__) {
+    // «Scarica il PDF»: compare dopo che il PDF è pronto; un tocco nuovo dell'utente funziona anche dove (Safari) il download
+    // partito da solo può essere rifiutato.
+    const scarica = el("a", "pg-download", "Scarica il PDF");
+    scarica.hidden = true;
+    scarica.setAttribute("role", "button");
+    registraPdfPronto((url, nome) => {
+      scarica.href = url;
+      scarica.download = nome;
+      scarica.hidden = false;
+    });
+    azioni.append(scarica);
+  }
   if (__CAA_WEB__ && !webSoloPdf && deps.pdf) {
     const pdf = conIcona(el("button", "", "Salva come PDF"), "stampa");
     pdf.type = "button";

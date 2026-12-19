@@ -31,7 +31,7 @@ const GRUPPI: Array<[string, Array<[string, string]>]> = [
       ["Ctrl+P", "Stampa (le impostazioni della pagina, poi Invio per stampare)"],
       ["F1 o Ctrl+/", "Queste scorciatoie (Ctrl+/ se i tasti F fanno altro, come sul portatile)"],
       ["Tab o Maiusc+Tab", "Passa da un controllo all'altro"],
-      ["← o →", "Passa da una scheda all'altra (pannello laterale, Documenti)"],
+      ["← o →", __CAA_WEB__ ? "Passa da una scheda all'altra del pannello laterale" : "Passa da una scheda all'altra (pannello laterale, Documenti)"],
     ],
   ],
 ];

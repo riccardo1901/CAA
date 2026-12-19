@@ -65,10 +65,15 @@ test("costruisci: lessico con impronta, pittogrammi, licenze, intestazioni", () 
   assert.ok(existsSync(path.join(out, "index.html")));
   // Una seconda costruzione dà gli stessi nomi.
   const out2 = path.join(mkdtempSync(path.join(tmpdir(), "caa-sito-")), "sito");
-  costruisci({ dati: path.resolve(dati), ui, out: out2, pubblico: true });
+  costruisci({ dati: path.resolve(dati), ui, out: out2, pubblico: false });
   const m2 = JSON.parse(readFileSync(path.join(out2, "lessico/manifest.json"), "utf8"));
   assert.deepEqual(m2.files, m.files);
-  assert.doesNotMatch(readFileSync(path.join(out2, "_headers"), "utf8"), /X-Robots-Tag/);
+  // Finché l'informativa ha parti «DA COMPLETARE» (chi pubblica, contatti) il sito non si può rendere pubblico.
+  assert.throws(() => costruisci({ dati: path.resolve(dati), ui, out: path.join(mkdtempSync(path.join(tmpdir(), "caa-sito-")), "sito"), pubblico: true }), /DA COMPLETARE/);
+  // Le licenze pubblicate corrispondono ai dati: tagger MarkIT → testo di MarkIT, non quello di ISDT.
+  assert.ok(existsSync(path.join(out, "licenze/MarkIT-LICENSE.txt")));
+  assert.ok(!existsSync(path.join(out, "licenze/ISDT-LICENSE.txt")));
+  assert.ok(existsSync(path.join(out, "informativa.html")));
 });
 
 test("controllaUscita: la cartella di uscita non può essere né contenere dati, interfaccia o cartella corrente (solo percorsi, niente disco)", () => {
@@ -90,4 +95,35 @@ test("lo script parte anche da un percorso con spazi (confronto fra indirizzi fi
   const r = spawnSync("node", [path.join(d, "scripts/web-pacchetto.mjs"), "--dati", path.join(d, "non-esiste"), "--ui", d, "--out", path.join(d, "out")], { encoding: "utf8" });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /manca il lessico/);
+});
+
+test("service worker: versione, elenco dei file di base, icone e manifesto", () => {
+  const dati = path.resolve(execFileSync("node", ["scripts/web-dati-prova.mjs"], { encoding: "utf8" }).trim());
+  const crea = (marca) => {
+    const ui = mkdtempSync(path.join(tmpdir(), "caa-ui-"));
+    mkdirSync(path.join(ui, "assets"));
+    writeFileSync(path.join(ui, "index.html"), `<!doctype html><title>${marca}</title>`);
+    writeFileSync(path.join(ui, "assets/app-abc.js"), `//${marca}`);
+    return ui;
+  };
+  const una = (marca) => {
+    const out = path.join(mkdtempSync(path.join(tmpdir(), "caa-sito-")), "sito");
+    costruisci({ dati, ui: crea(marca), out, pubblico: false });
+    return out;
+  };
+  const a = una("uno");
+  const sw = readFileSync(path.join(a, "sw.js"), "utf8");
+  assert.match(sw, /const VERSIONE = "[0-9a-f]{16}";/);
+  const precarica = JSON.parse(/const PRECACHE = (\[[\s\S]*?\]);/.exec(sw)[1]);
+  for (const u of ["/", "/index.html", "/manifest.webmanifest", "/lessico/manifest.json", "/assets/app-abc.js", "/icone/icona-512.png"]) assert.ok(precarica.includes(u), u);
+  for (const u of precarica) assert.ok(existsSync(path.join(a, u === "/" ? "index.html" : u.slice(1))), `manca ${u}`);
+  // Né pittogrammi né licenze nel precaricamento (si prendono quando servono).
+  assert.ok(precarica.every((u) => !u.startsWith("/img/") && !u.startsWith("/licenze/")));
+  assert.ok(existsSync(path.join(a, "manifest.webmanifest")));
+  // La versione cambia se cambia anche un solo file del programma, e resta uguale se non cambia niente.
+  const versione = (d) => /const VERSIONE = "([0-9a-f]+)"/.exec(readFileSync(path.join(d, "sw.js"), "utf8"))[1];
+  assert.notEqual(versione(a), versione(una("due")));
+  assert.equal(versione(a), versione(una("uno")));
+  // Le intestazioni del service worker e del manifesto: sempre ricontrollati.
+  assert.match(readFileSync(path.join(a, "_headers"), "utf8"), /\/sw\.js\n  Cache-Control: public, max-age=0, must-revalidate/);
 });

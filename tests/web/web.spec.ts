@@ -155,7 +155,8 @@ test("nessun dato resta nel browser: niente localStorage, sessionStorage, Indexe
     local: Object.keys(localStorage),
     session: Object.keys(sessionStorage),
     db: (await indexedDB.databases()).map((d) => d.name),
-    cache: await caches.keys(),
+    // Nel sito vero il service worker tiene i file del PROGRAMMA e i pittogrammi (cache «caa-…», controllate da offline.spec.ts): niente altro.
+    cache: (await caches.keys()).filter((k) => !/^caa-(app-[0-9a-f]+|immagini)$/.test(k)),
     cookie: document.cookie,
   }));
   expect(stato).toEqual({ local: [], session: [], db: [], cache: [], cookie: "" });

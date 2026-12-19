@@ -1,0 +1,16 @@
+/* Versione web: la pagina che esce se si stampa dal MENU del browser dove non si può scrivere il piè di pagina con l'attribuzione
+   su ogni pagina (Firefox, Safari, iPad). Si vede solo in stampa e solo con la classe `p-web-solopdf` (che c'è solo nel web). */
+.web-stampa-avviso { display: none; }
+@media print {
+  html.p-web-solopdf body > :not(.web-stampa-avviso) { display: none !important; }
+  /* Con l'id: la regola generale di sheet.css («body > :not(#app)») ha un id e vincerebbe su un selettore di sole classi. */
+  html.p-web-solopdf #web-stampa-avviso { display: block !important; padding: 20mm; font: 12pt/1.5 system-ui, sans-serif; color: #000; }
+  html.p-web-solopdf .web-stampa-avviso h1 { font-size: 16pt; margin: 0 0 6mm; }
+  html.p-web-solopdf .web-stampa-attr { margin-top: 12mm; font-size: 9pt; color: #444; }
+}
+
+/* Barra in fondo, versione web: fonte dei pittogrammi e informativa. */
+.statusbar .web-fonti { margin-left: auto; font-size: var(--fs-xs); color: var(--c-text-off); text-align: right; }
+.statusbar .web-fonti a { color: inherit; }
+.about-web { margin: .75rem 0 0; font-size: var(--fs-sm); }
+.about-web .about-links { margin: 0 0 .5rem; }

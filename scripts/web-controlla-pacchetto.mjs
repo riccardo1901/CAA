@@ -32,7 +32,9 @@ const AMMESSI = new Set([
 for (const f of testuali) {
   const t = readFileSync(f, "utf8");
   const rel = path.relative(dir, f);
-  for (const v of [...VIETATI, ...MEMORIE, ...RETE]) if (t.includes(v)) problemi.push(`${rel}: contiene «${v}»`);
+  // Il service worker (e solo lui) usa la Cache API per i file del PROGRAMMA: è l'unica eccezione alle «memorie».
+  const eccezioni = rel === "sw.js" ? new Set(["caches.open"]) : new Set();
+  for (const v of [...VIETATI, ...MEMORIE, ...RETE]) if (!eccezioni.has(v) && t.includes(v)) problemi.push(`${rel}: contiene «${v}»`);
   for (const m of t.matchAll(/(?:https?:)?\/\/([a-z0-9][a-z0-9.-]*\.[a-z]{2,})(?::\d+)?(?=[/"'`)\s?#]|$)/gi)) {
     const host = m[1].toLowerCase();
     if (!AMMESSI.has(host)) problemi.push(`${rel}: indirizzo esterno non ammesso: ${m[0]}`);

@@ -29,6 +29,15 @@
       "testoLicenza": "docs/licenze/ISDT-LICENSE.txt"
     },
     {
+      "nome": "MarkIT",
+      "licenza": "CC BY 4.0",
+      "cerca": "MarkIT",
+      "origine": [
+        "scripts/fetch-treebank.mjs"
+      ],
+      "testoLicenza": "docs/licenze/MarkIT-LICENSE.txt"
+    },
+    {
       "nome": "Atkinson Hyperlegible",
       "licenza": "SIL Open Font License 1.1",
       "cerca": "Atkinson Hyperlegible",

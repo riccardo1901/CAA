@@ -1,6 +1,6 @@
 // Versione web: niente documenti salvati (decisione 9), quindi prima di chiudere o ricaricare la pagina con del testo che non
-// è stato esportato (PDF o stampa) il browser chiede conferma. «Esportato» = il documento com'era al momento dell'ultimo PDF
-// o dell'ultima stampa: se si scrive ancora, l'avviso torna.
+// è stato esportato in PDF il browser chiede conferma. «Esportato» = il documento com'era al momento dell'ultimo PDF
+// (solo il PDF): se si scrive ancora, l'avviso torna.
 import type { Node as PMNode } from "prosemirror-model";
 import type { EditorView } from "prosemirror-view";
 
@@ -15,9 +15,15 @@ export function haTestoNonEsportato(): boolean {
   return !(esportato && doc.eq(esportato));
 }
 
-/** Da chiamare quando il PDF è stato creato o la stampa è partita. */
-export function segnaEsportato(): void {
-  if (vista) esportato = vista.state.doc;
+/** Il documento com'è adesso (da prendere PRIMA di cominciare a preparare il PDF). */
+export function documentoAttuale(): PMNode | null {
+  return vista ? vista.state.doc : null;
+}
+
+/** Da chiamare quando il PDF è stato creato: `doc` è il documento che nel PDF c'è davvero (preso prima di misurarlo). Se nel
+ *  frattempo si è scritto altro, quel testo non è esportato e l'avviso resta. */
+export function segnaEsportato(doc: PMNode | null): void {
+  esportato = doc;
 }
 
 export function installaAvvisoUscita(view: EditorView): void {
@@ -28,6 +34,6 @@ export function installaAvvisoUscita(view: EditorView): void {
     e.preventDefault();
     e.returnValue = "";
   });
-  // La stampa del browser (Ctrl+P o menu) vale come esportazione.
-  window.addEventListener("afterprint", segnaEsportato);
+  // La stampa del browser NON vale come esportazione: non si può sapere se l'utente ha stampato o annullato (`afterprint` arriva
+  // in entrambi i casi), e un avviso in più è innocuo mentre un testo perso no.
 }

@@ -31,6 +31,8 @@ Windows può mostrare «Windows ha protetto il PC» perché il programma non è 
 | [`SPEC.md`](SPEC.md) | La specifica completa: fonte di verità del progetto (motore, editor, biblioteca, stampa, piano delle milestone). |
 | [`docs/RAPPORTO-M*.md`](docs) | Un rapporto per milestone: cosa è stato fatto, misure, difetti trovati e corretti. |
 | [`docs/PIANO-M11.md`](docs/PIANO-M11.md) | Il piano del rifacimento dell'interfaccia. |
+| [`docs/VERSIONE-WEB.md`](docs/VERSIONE-WEB.md), [`docs/RAPPORTO-W.md`](docs/RAPPORTO-W.md) | La versione web (sito statico su Cloudflare, motore in WebAssembly, senza biblioteca né dati nel browser): analisi, decisioni, rapporti W1–W8. |
+| [`docs/PUBBLICARE-IL-SITO.md`](docs/PUBBLICARE-IL-SITO.md), [`docs/GIRO-DI-PROVA-WEB.md`](docs/GIRO-DI-PROVA-WEB.md) | Come pubblicare il sito e come provarlo sui dispositivi veri. |
 | [`docs/GIRO-DI-PROVA.md`](docs/GIRO-DI-PROVA.md) | Le prove a mano su Windows, in ordine di rischio. |
 | [`docs/IDEE.md`](docs/IDEE.md) | Idee per le versioni future (non implementate). |
 | [`CLAUDE.md`](CLAUDE.md) | Regole di lavoro e comandi (il progetto è sviluppato con Claude Code). |
@@ -79,6 +81,7 @@ I **dati** che il programma usa hanno licenze proprie, **non commerciali**, e re
 | Pittogrammi | Sergio Palao per [ARASAAC](https://arasaac.org), proprietà del Governo d'Aragona | CC BY-NC-SA |
 | Lessico delle forme | [Morph-it!](http://sslmit.unibo.it/morphit) (Baroni, Zanchetta) | CC BY-SA 2.0 / LGPL |
 | Statistiche di disambiguazione | Treebank ISDT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_isdt/) (Bosco, Lenci, Montemagni, Simi) | CC BY-NC-SA 3.0 |
+| Statistiche di disambiguazione (solo versione web) | Treebank MarkIT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_markit/) (Paccosi, Palmero Aprosio, Tonelli) | CC BY 4.0 |
 | Caratteri | Atkinson Hyperlegible, Lexend | SIL OFL 1.1 |
 | Icone | [Lucide](https://lucide.dev) | ISC |
 | Icona del programma | Prof. Riccardo Ceo | MIT OR Apache-2.0 |
