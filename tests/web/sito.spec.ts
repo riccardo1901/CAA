@@ -5,6 +5,10 @@ import { expect, test } from "@playwright/test";
 const SITO = process.env.CAA_WEB_SITO;
 test.skip(!SITO, "serve CAA_WEB_SITO=web/sito (npm run web:pacchetto)");
 
+// Con CAA_WEB_PUBBLICO=1 (sito costruito con `--pubblico`) l'indicizzazione è consentita: niente `noindex`, e robots.txt permissivo.
+const PUBBLICO = process.env.CAA_WEB_PUBBLICO === "1";
+const robots = (v: string | undefined): void => (PUBBLICO ? expect(v ?? "").not.toContain("noindex") : expect(v).toContain("noindex"));
+
 test("intestazioni di sicurezza e di cache", async ({ request }) => {
   const home = await request.get("/");
   const h = home.headers();
@@ -12,7 +16,7 @@ test("intestazioni di sicurezza e di cache", async ({ request }) => {
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect(h["referrer-policy"]).toBe("no-referrer");
-  expect(h["x-robots-tag"]).toContain("noindex");
+  robots(h["x-robots-tag"]);
   const manifest = await request.get("/lessico/manifest.json");
   expect(manifest.headers()["cache-control"]).toContain("must-revalidate");
   const m = (await manifest.json()) as { files: Record<string, string> };
@@ -27,7 +31,7 @@ test("intestazioni di sicurezza e di cache", async ({ request }) => {
   expect(js.headers()["cache-control"]).toContain("immutable");
   const img = await request.get(`/img/${process.env.CAA_WEB_REALI === "1" ? 5579 : 2239}.webp`);
   expect(img.status()).toBe(200);
-  expect(img.headers()["x-robots-tag"]).toContain("noindex");
+  robots(img.headers()["x-robots-tag"]);
   expect(img.headers()["cross-origin-resource-policy"]).toBe("same-origin");
   // «Cancella i file tenuti da questo sito»: la risposta di questo file chiede al browser di svuotare cache e dati del sito.
   const cancella = await request.get("/cancella.txt");

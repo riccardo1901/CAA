@@ -143,7 +143,7 @@ jobs:
       - name: Controllo del pacchetto finito (nessun codice Tauri, nessuna richiesta esterna, nessuna memoria del browser)
         run: node scripts/web-controlla-pacchetto.mjs web/sito
       - name: Prove sul sito preparato, con le sue intestazioni (CSP, cache)
-        run: CAA_WEB_SITO=web/sito npm run test:web
+        run: CAA_WEB_SITO=web/sito CAA_WEB_PUBBLICO=${{ inputs.pubblico && '1' || '0' }} npm run test:web
       - uses: actions/upload-artifact@v6
         with:
           name: sito-web
