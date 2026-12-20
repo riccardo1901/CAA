@@ -166,6 +166,13 @@ export function controllaLicenzeDelTagger(dati, out) {
   }
 }
 
+/** Con segnaposto «DA COMPLETARE» nell'informativa il sito non può essere reso pubblico (indicizzabile). */
+export function controllaInformativa(testo, pubblico) {
+  if (pubblico && /DA COMPLETARE/.test(testo)) {
+    throw new Error("web/informativa.html ha ancora parti «DA COMPLETARE» (chi pubblica, contatti): con --pubblico non si può");
+  }
+}
+
 export async function costruisci({ dati, ui, out, pubblico, testiLicenze = false }) {
   if (!existsSync(path.join(dati, "manifest.json"))) throw new Error(`manca il lessico in ${dati} (cargo run --release -p caa-lexicon-build -- --treebank markit)`);
   if (!existsSync(path.join(ui, "index.html"))) throw new Error(`manca l'interfaccia in ${ui} (npm run web:build)`);
@@ -238,9 +245,7 @@ export async function costruisci({ dati, ui, out, pubblico, testiLicenze = false
   // Informativa sulla privacy. Con segnaposto «DA COMPLETARE» (chi pubblica, contatti) il sito non può essere reso pubblico.
   const informativa = path.join(radice, "web/informativa.html");
   if (!existsSync(informativa)) throw new Error("manca web/informativa.html");
-  if (pubblico && /DA COMPLETARE/.test(readFileSync(informativa, "utf8"))) {
-    throw new Error("web/informativa.html ha ancora parti «DA COMPLETARE» (chi pubblica, contatti): con --pubblico non si può");
-  }
+  controllaInformativa(readFileSync(informativa, "utf8"), pubblico);
   copia(informativa, path.join(out, "informativa.html"));
   controllaLicenzeDelTagger(dati, out);
   scriviServiceWorker(out, radice);

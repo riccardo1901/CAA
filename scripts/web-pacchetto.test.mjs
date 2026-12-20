@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { controllaLimiti, controllaUscita, costruisci, intestazioni } from "./web-pacchetto.mjs";
+import { fileURLToPath } from "node:url";
+import { controllaInformativa, controllaLimiti, controllaUscita, costruisci, intestazioni } from "./web-pacchetto.mjs";
 
 test("intestazioni: CSP stretta, nessun indirizzo esterno, entro i limiti di Cloudflare", () => {
   for (const pubblico of [false, true]) {
@@ -68,8 +69,10 @@ test("costruisci: lessico con impronta, pittogrammi, licenze, intestazioni", asy
   await costruisci({ dati: path.resolve(dati), ui, out: out2, pubblico: false });
   const m2 = JSON.parse(readFileSync(path.join(out2, "lessico/manifest.json"), "utf8"));
   assert.deepEqual(m2.files, m.files);
-  // Finché l'informativa ha parti «DA COMPLETARE» (chi pubblica, contatti) il sito non si può rendere pubblico.
-  await assert.rejects(() => costruisci({ dati: path.resolve(dati), ui, out: path.join(mkdtempSync(path.join(tmpdir(), "caa-sito-")), "sito"), pubblico: true }), /DA COMPLETARE/);
+  // Finché l'informativa ha parti «DA COMPLETARE» il sito non si può rendere pubblico; quella vera è completa.
+  assert.throws(() => controllaInformativa("<p>[DA COMPLETARE: chi pubblica]</p>", true), /DA COMPLETARE/);
+  controllaInformativa("<p>[DA COMPLETARE]</p>", false);
+  controllaInformativa(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../web/informativa.html"), "utf8"), true);
   // Le licenze pubblicate corrispondono ai dati: tagger MarkIT → testo di MarkIT, non quello di ISDT.
   assert.ok(existsSync(path.join(out, "licenze/MarkIT-LICENSE.txt")));
   assert.ok(!existsSync(path.join(out, "licenze/ISDT-LICENSE.txt")));

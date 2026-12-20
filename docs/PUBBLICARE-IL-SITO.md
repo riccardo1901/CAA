@@ -6,7 +6,7 @@ Cosa serve **da te** perché il sito vada online. Il resto (costruzione, control
 
 ## 0. Prima di tutto: cosa NON fare finché non è pronto
 
-- Non annunciare l'indirizzo e non accendere «pubblico» (indicizzazione) finché: (1) non hai la risposta di ARASAAC o una scelta consapevole; (2) l'informativa `web/informativa.html` non ha più i segnaposto «DA COMPLETARE» (chi pubblica, contatti). Lo script rifiuta comunque `--pubblico` se i segnaposto ci sono.
+- Non annunciare l'indirizzo e non accendere «pubblico» (indicizzazione) finché: (1) non hai la risposta di ARASAAC o una scelta consapevole; (2) l'informativa `web/informativa.html` non ha più i segnaposto «DA COMPLETARE» (fatto il 20/12/2026: chi pubblica e contatti compilati). Lo script rifiuta comunque `--pubblico` se i segnaposto ci sono.
 - Il sito nasce **non indicizzabile** (intestazione `X-Robots-Tag: noindex`): chi non conosce l'indirizzo non lo trova.
 
 ## 1. Creare l'account Cloudflare gratuito
