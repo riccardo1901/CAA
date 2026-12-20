@@ -80,7 +80,7 @@ I **dati** che il programma usa hanno licenze proprie, **non commerciali**, e re
 | --- | --- | --- |
 | Pittogrammi | Sergio Palao per [ARASAAC](https://arasaac.org), proprietà del Governo d'Aragona | CC BY-NC-SA |
 | Lessico delle forme | [Morph-it!](http://sslmit.unibo.it/morphit) (Baroni, Zanchetta) | CC BY-SA 2.0 / LGPL |
-| Statistiche di disambiguazione | Treebank ISDT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_isdt/) (Bosco, Lenci, Montemagni, Simi) | CC BY-NC-SA 3.0 |
+| Statistiche di disambiguazione | Treebank ISDT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_isdt/) (Bosco, Lenci, Montemagni, Simi; [pagina ISDT](http://medialab.di.unipi.it/wiki/ISDT/)) | CC BY-NC-SA 3.0 |
 | Statistiche di disambiguazione (solo versione web) | Treebank MarkIT di [Universal Dependencies](https://universaldependencies.org/treebanks/it_markit/) (Paccosi, Palmero Aprosio, Tonelli) | CC BY 4.0 |
 | Caratteri | Atkinson Hyperlegible, Lexend | SIL OFL 1.1 |
 | Icone | [Lucide](https://lucide.dev) | ISC |
